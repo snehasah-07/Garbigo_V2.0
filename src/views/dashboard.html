@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Dashboard - GARBIGO</title>
+  <link rel="stylesheet" href="/styles/dashboard.css" />
+</head>
+<body class="dashboard-shell" data-auth-required="true" data-roles="user">
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand-home" href="/" aria-label="GARBIGO home"><span class="brand-mark" aria-hidden="true"></span><span>GARBIGO</span></a>
+      <div class="role-pill">Resident Portal</div>
+      <nav class="side-nav">
+        <a class="active" href="#overview" data-section-link="overview">Overview</a>
+        <a href="#pickup" data-section-link="pickup">New Pickup</a>
+        <a href="#history" data-section-link="history">History</a>
+        <a href="#complaints" data-section-link="complaints">Complaints</a>
+        <a href="#activity" data-section-link="activity">Activity</a>
+        <a href="#rewards" data-section-link="rewards">Rewards</a>
+        <button type="button" onclick="GarbigoAuth.logout()">Logout</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <div class="eyebrow">User Dashboard</div>
+          <h1 id="sectionTitle">Overview</h1>
+          <p id="sectionSubtitle" class="stat-note">Request pickups, track progress, and manage your account.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" type="button" onclick="refreshCurrentSection()" aria-label="Refresh current section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v6h-6"/></svg>
+          </button>
+          <button class="icon-btn" type="button" onclick="showSection('notifications')" aria-label="Open notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notificationDot" class="notification-dot" hidden></span>
+          </button>
+          <button class="avatar-btn" type="button" onclick="showSection('profile')" aria-label="Open profile">
+            <img id="headerAvatar" src="/assets/default-profile.svg" alt="" />
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-overview">
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">Open Requests</div><div id="openCount" class="stat-value">0</div><div class="stat-note">Pending or active pickups</div></article>
+          <article class="panel stat"><div class="stat-label">Completed</div><div id="completedCount" class="stat-value">0</div><div class="stat-note">Successful collections</div></article>
+          <article class="panel stat"><div class="stat-label">Reward Points</div><div id="pointsCount" class="stat-value">0</div><div class="stat-note">Available balance</div></article>
+          <article class="panel stat"><div class="stat-label">CO2e Avoided</div><div id="impactCount" class="stat-value">0kg</div><div class="stat-note">Completed pickups only</div></article>
+        </div>
+
+        <div class="grid two-col">
+          <article class="panel">
+            <div class="toolbar">
+              <h2>Recent Pickups</h2>
+              <button class="btn secondary" type="button" onclick="showSection('pickup')">New Request</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Waste</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="pickupRows"></tbody>
+              </table>
+            </div>
+            <div id="pickupEmpty" class="empty" hidden>No pickup requests yet.</div>
+          </article>
+
+          <article class="panel">
+            <div class="toolbar">
+              <h2>Recent Notifications</h2>
+              <button class="btn secondary" type="button" onclick="showSection('notifications')">Open</button>
+            </div>
+            <div id="overviewNotifications" class="grid"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-pickup" hidden>
+        <div class="grid dashboard-feature-grid">
+          <article class="panel feature-panel">
+            <div class="toolbar">
+              <div>
+                <div class="eyebrow">Smart Request System</div>
+                <h2>Schedule Waste Pickup</h2>
+                <p class="stat-note">Choose waste type, preferred time, and location. The system creates a MongoDB pickup ticket and assigns an available collector.</p>
+              </div>
+              <span class="status completed">3-step booking</span>
+            </div>
+
+            <form id="requestForm" class="request-workflow" onsubmit="submitPickup(event)">
+              <div class="workflow-step">
+                <h3>Select Waste Type</h3>
+                <div id="wasteTypeGrid" class="choice-grid"></div>
+              </div>
+
+              <div class="workflow-step">
+                <h3>Choose Date & Time</h3>
+                <div class="form-grid compact-form">
+                  <label>Preferred date
+                    <input id="pickupDate" type="date" required />
+                  </label>
+                  <div>
+                    <span class="label-text">Time slot</span>
+                    <div id="timeSlotGrid" class="choice-grid time-grid"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="workflow-step">
+                <h3>Additional Details</h3>
+                <div class="form-grid">
+                  <label>Estimated weight (kg)
+                    <input id="estimatedWeight" type="number" min="1" placeholder="Enter estimated weight" />
+                  </label>
+                  <label>Pickup location
+                    <select id="pickupLocation" required></select>
+                  </label>
+                  <label class="form-wide">Special instructions
+                    <textarea id="specialInstructions" placeholder="Any special instructions for the collector"></textarea>
+                  </label>
+                </div>
+              </div>
+
+              <div class="actions">
+                <button class="btn" type="submit">Submit Request</button>
+                <button class="btn secondary" type="button" onclick="resetPickupForm()">Reset</button>
+              </div>
+            </form>
+          </article>
+
+          <aside class="panel sticky-summary">
+            <h2>Request Summary</h2>
+            <div id="summaryContent" class="summary-card">
+              <p class="stat-note">Select your preferences to see the summary.</p>
+            </div>
+            <div class="benefit-list">
+              <h3>Benefits</h3>
+              <span>Free pickup service</span>
+              <span>Earn reward points</span>
+              <span>Environmental impact tracking</span>
+              <span>Real-time notifications</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-history" hidden>
+        <div class="toolbar">
+          <div>
+            <div class="eyebrow">Pickup History & Analytics</div>
+            <h2>Collection Journey</h2>
+            <p class="stat-note">Track past pickups, environmental impact, points, and collector status.</p>
+          </div>
+          <button class="btn secondary" type="button" onclick="exportHistory()">Export Report</button>
+        </div>
+
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">Recyclable Pickups</div><div id="recyclableCount" class="stat-value">0</div></article>
+          <article class="panel stat"><div class="stat-label">Organic Waste</div><div id="organicCount" class="stat-value">0</div></article>
+          <article class="panel stat"><div class="stat-label">E-waste Items</div><div id="electronicCount" class="stat-value">0</div></article>
+          <article class="panel stat"><div class="stat-label">Hazardous Items</div><div id="hazardousCount" class="stat-value">0</div></article>
+        </div>
+
+        <div class="grid dashboard-feature-grid">
+          <article class="panel">
+            <div class="filter-bar">
+              <label>Type
+                <select id="typeFilter" onchange="filterHistory()">
+                  <option value="">All Types</option>
+                  <option value="recyclable">Recyclable</option>
+                  <option value="organic">Organic</option>
+                  <option value="electronic">Electronic</option>
+                  <option value="hazardous">Hazardous</option>
+                  <option value="mixed">Mixed</option>
+                  <option value="general">General</option>
+                </select>
+              </label>
+              <label>Status
+                <select id="statusFilter" onchange="filterHistory()">
+                  <option value="">All Status</option>
+                  <option value="approved">Approved</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                  <option value="missed">Missed</option>
+                  <option value="pending">Pending</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </label>
+              <label>Date Range
+                <select id="dateFilter" onchange="filterHistory()">
+                  <option value="">All Time</option>
+                  <option value="week">Last Week</option>
+                  <option value="month">Last Month</option>
+                  <option value="quarter">Last 3 Months</option>
+                </select>
+              </label>
+              <button class="btn secondary" type="button" onclick="resetFilters()">Reset</button>
+            </div>
+            <div id="historyList" class="record-list"></div>
+          </article>
+
+          <aside class="panel">
+            <div class="impact-card compact-impact">
+              <h3>Environmental Impact</h3>
+              <div id="impactValue" class="impact-number">0kg</div>
+              <p class="stat-note">CO2e avoided</p>
+              <small id="impactNote">Based on completed pickup type and weight</small>
+            </div>
+            <div class="distribution-card">
+              <h3>Waste Type Distribution</h3>
+              <div id="typeDistribution" class="mini-bars"></div>
+            </div>
+            <div>
+              <h3>Recent Activity</h3>
+              <div id="activityTimeline" class="timeline-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-complaints" hidden>
+        <div class="grid two-col">
+          <article class="panel">
+            <div class="toolbar"><h2>Submit Complaint</h2><span class="stat-note">Missed pickup, overflowing bin, dumping, or service issue</span></div>
+            <form class="form-grid" onsubmit="submitComplaint(event)">
+              <label>Category
+                <select id="complaintCategory" required>
+                  <option value="missed_pickup">Missed pickup</option>
+                  <option value="overflowing_bin">Overflowing bin</option>
+                  <option value="illegal_dumping">Illegal dumping</option>
+                  <option value="worker_issue">Worker issue</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label>Priority
+                <select id="complaintPriority" required>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="low">Low</option>
+                </select>
+              </label>
+              <label class="form-wide">Title
+                <input id="complaintTitle" type="text" maxlength="120" required />
+              </label>
+              <label class="form-wide">Description
+                <textarea id="complaintDescription" required></textarea>
+              </label>
+              <label class="form-wide">Location
+                <input id="complaintLocation" type="text" />
+              </label>
+              <div class="form-wide actions">
+                <button class="btn" type="submit">Submit Complaint</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel">
+            <h2>My Complaints</h2>
+            <div id="complaintList" class="grid"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-notifications" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <h2>Notifications</h2>
+            <button class="btn secondary" type="button" onclick="markNotificationsRead()">Mark Read</button>
+          </div>
+          <div id="notificationList" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-activity" hidden>
+        <article class="panel">
+          <div class="toolbar"><h2>My Activity</h2><span class="stat-note">Only activities connected to your account and requests</span></div>
+          <div id="activityList" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-rewards" hidden>
+        <div class="rewards-layout rewards-redesign">
+          <section class="reward-hero-panel">
+            <div class="reward-hero-copy">
+              <div class="eyebrow">Reward Points Program</div>
+              <h2>Rewards Wallet</h2>
+              <p>Earn points when pickups are completed, then redeem them for sustainable products, vouchers, learning benefits, and premium services.</p>
+              <div class="reward-tier-line">
+                <span id="tierBadge" class="tier-badge">Green Starter</span>
+                <small id="nextTierNote">Next tier appears as points grow.</small>
+              </div>
+            </div>
+            <div class="reward-balance-card">
+              <span>Available Balance</span>
+              <strong id="totalPoints">0</strong>
+              <small>points ready to use</small>
+            </div>
+            <div class="reward-hero-metrics">
+              <div><span>Earned</span><strong id="rewardEarnedTotal">0</strong></div>
+              <div><span>Redeemed</span><strong id="rewardRedeemedTotal">0</strong></div>
+              <div><span>CO2e Avoided</span><strong id="rewardImpactTotal">0kg</strong></div>
+            </div>
+          </section>
+
+          <section class="reward-progress-strip" id="rewardProgressList"></section>
+
+          <article class="panel reward-catalog-panel">
+            <div class="toolbar">
+              <div>
+                <h2>Rewards Catalog</h2>
+                <p class="stat-note">Redeem points earned from completed pickups. Redemptions are saved to your history and tracked by admins for fulfillment.</p>
+              </div>
+            </div>
+            <div id="rewardCategoryTabs" class="reward-tabs"></div>
+            <div id="rewardCatalog" class="reward-catalog"></div>
+          </article>
+
+          <div class="reward-bottom-grid">
+            <article class="panel reward-activity-panel">
+              <div class="toolbar compact-toolbar">
+                <h3>Recent Reward Activity</h3>
+                <span class="stat-note">Balance changes</span>
+              </div>
+              <div id="rewardActivityList" class="grid"></div>
+            </article>
+
+            <article class="panel leaderboard-card">
+              <div class="toolbar compact-toolbar">
+                <h3>Top Recyclers Leaderboard</h3>
+                <span id="lbUpdated" class="stat-note"></span>
+              </div>
+              <div id="leaderboardList" class="leaderboard-list"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-profile" hidden>
+        <article class="panel">
+          <div class="toolbar"><h2>Profile</h2><span class="stat-note">Edit account details and profile photo</span></div>
+          <div class="profile-inline">
+            <div class="avatar-panel">
+              <img id="profileAvatar" src="/assets/default-profile.svg" alt="Profile avatar" />
+              <input id="avatarFile" type="file" accept="image/*" onchange="previewAvatar(event)" />
+            </div>
+            <form class="form-grid" onsubmit="saveProfile(event)">
+              <label>Full name <input id="profileFullName" type="text" /></label>
+              <label>Phone <input id="profilePhone" type="tel" /></label>
+              <label>Username <input id="profileUsername" type="text" readonly /></label>
+              <label>Email <input id="profileEmail" type="email" readonly /></label>
+              <label class="form-wide">Address <input id="profileAddress" type="text" /></label>
+              <div class="form-wide actions"><button class="btn" type="submit">Save Profile</button></div>
+            </form>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="pickupDetailModal" class="dialog-backdrop" hidden>
+    <div class="dialog-card">
+      <div class="toolbar">
+        <h2>Pickup Details</h2>
+        <button class="icon-btn" type="button" onclick="closeDialog('pickupDetailModal')" aria-label="Close pickup details">×</button>
+      </div>
+      <div id="pickupDetailBody" class="detail-grid"></div>
+    </div>
+  </div>
+
+  <script src="/scripts/auth.js"></script>
+  <script src="/scripts/carbon-impact.js"></script>
+  <script>
+    let currentUser;
+    let currentSection = 'overview';
+    let cachedPickups = [];
+    let pickupHistory = [];
+    let filteredHistory = [];
+    let selectedWasteType = '';
+    let selectedTimeSlot = '';
+    let rewardAccount = null;
+    let rewardCategoryFilter = 'All';
+
+    const wasteTypes = [
+      { type: 'recyclable', icon: '♻', title: 'Recyclable', note: 'Paper, plastic, glass' },
+      { type: 'organic', icon: '🌱', title: 'Organic', note: 'Food scraps, garden waste' },
+      { type: 'electronic', icon: '▣', title: 'Electronic', note: 'Phones, computers, batteries' },
+      { type: 'hazardous', icon: '!', title: 'Hazardous', note: 'Chemicals, paint, oil' }
+    ];
+    const timeSlots = [
+      { value: 'morning', title: 'Morning', note: '8:00 - 12:00' },
+      { value: 'afternoon', title: 'Afternoon', note: '12:00 - 16:00' },
+      { value: 'evening', title: 'Evening', note: '16:00 - 20:00' }
+    ];
+    const pickupLocations = ['New Baneshwor', 'Koteshwor', 'Tinkune', 'Chabahil', 'Lazimpat', 'Maharajgunj', 'Balaju', 'Kalanki', 'Thapathali'];
+    const typeLabels = { recyclable:'Recyclable', organic:'Organic', electronic:'Electronic', hazardous:'Hazardous', mixed:'Mixed', general:'General' };
+    const sectionMeta = {
+      overview: ['Overview', 'Request pickups, track progress, and manage your account.'],
+      pickup: ['New Pickup', 'Create a waste pickup ticket without leaving the dashboard.'],
+      history: ['History', 'Review pickup records, analytics, points, and environmental impact.'],
+      complaints: ['Complaints', 'Submit and track service issues.'],
+      notifications: ['Notifications', 'Role-based updates and alerts for your account.'],
+      activity: ['Activity', 'Only activities connected to your account and requests.'],
+      rewards: ['Rewards', 'Use points earned from completed pickups.'],
+      profile: ['Profile', 'Manage account details and profile photo.']
+    };
+
+    function showNotice(message){ const n=document.createElement('div'); n.className='notice'; n.textContent=message; document.body.appendChild(n); setTimeout(()=>n.remove(),2600); }
+    function escapeHtml(value){ return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+    function formatDate(value){ return value ? new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : 'Not scheduled'; }
+    function formatLabel(value){ return String(value || 'pending').replace(/-/g,' ').replace(/\b\w/g, letter => letter.toUpperCase()); }
+    function statusBadge(status){ return `<span class="status ${escapeHtml(status)}">${escapeHtml(formatLabel(status))}</span>`; }
+    function sectionFromHash(){ return (window.location.hash || '#overview').replace('#','') || 'overview'; }
+    function closeDialog(id){ document.getElementById(id).hidden = true; }
+
+    function showSection(section, options = {}){
+      currentSection = sectionMeta[section] ? section : 'overview';
+      document.querySelectorAll('.dashboard-section').forEach(panel => panel.hidden = panel.id !== `section-${currentSection}`);
+      document.querySelectorAll('[data-section-link]').forEach(link => link.classList.toggle('active', link.dataset.sectionLink === currentSection));
+      document.getElementById('sectionTitle').textContent = sectionMeta[currentSection][0];
+      document.getElementById('sectionSubtitle').textContent = sectionMeta[currentSection][1];
+      if(!options.skipHash && window.location.hash !== `#${currentSection}`) history.replaceState(null, '', `#${currentSection}`);
+      refreshCurrentSection();
+    }
+
+    function refreshCurrentSection(){
+      if(currentSection === 'pickup') return loadPickups();
+      if(currentSection === 'history') return loadPickups();
+      if(currentSection === 'complaints') return loadComplaints();
+      if(currentSection === 'notifications') return loadNotifications();
+      if(currentSection === 'activity') return loadActivities();
+      if(currentSection === 'rewards') return loadRewards();
+      if(currentSection === 'profile') return loadProfile();
+      return loadOverview();
+    }
+
+    async function loadOverview(){
+      await Promise.all([loadPickups(), loadNotifications(), loadRewards(false)]);
+    }
+
+    function renderPickupChoices(){
+      const wasteGrid = document.getElementById('wasteTypeGrid');
+      wasteGrid.innerHTML = wasteTypes.map(item => `
+        <button class="choice-card ${selectedWasteType === item.type ? 'selected' : ''}" type="button" onclick="selectWasteType('${item.type}')">
+          <span class="choice-icon">${escapeHtml(item.icon)}</span>
+          <strong>${escapeHtml(item.title)}</strong>
+          <small>${escapeHtml(item.note)}</small>
+        </button>
+      `).join('');
+
+      const slotGrid = document.getElementById('timeSlotGrid');
+      slotGrid.innerHTML = timeSlots.map(slot => `
+        <button class="choice-card ${selectedTimeSlot === slot.value ? 'selected' : ''}" type="button" onclick="selectTimeSlot('${slot.value}')">
+          <strong>${escapeHtml(slot.title)}</strong>
+          <small>${escapeHtml(slot.note)}</small>
+        </button>
+      `).join('');
+
+      const location = document.getElementById('pickupLocation');
+      location.innerHTML = '<option value="">Select location...</option>' + pickupLocations.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('');
+    }
+
+    function selectWasteType(type){
+      selectedWasteType = type;
+      renderPickupChoices();
+      updateSummary();
+    }
+
+    function selectTimeSlot(slot){
+      selectedTimeSlot = slot;
+      renderPickupChoices();
+      updateSummary();
+    }
+
+    function updateSummary(){
+      const summary = document.getElementById('summaryContent');
+      const date = document.getElementById('pickupDate')?.value;
+      const weight = document.getElementById('estimatedWeight')?.value;
+      const location = document.getElementById('pickupLocation')?.value;
+      const items = [];
+      if(selectedWasteType) items.push(['Waste Type', typeLabels[selectedWasteType] || formatLabel(selectedWasteType)]);
+      if(date) items.push(['Date', formatDate(date)]);
+      if(selectedTimeSlot) items.push(['Time', formatLabel(selectedTimeSlot)]);
+      if(weight) items.push(['Weight', `${weight} kg`]);
+      if(location) items.push(['Location', location]);
+      summary.innerHTML = items.length
+        ? items.map(([label, value]) => `<div class="summary-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')
+        : '<p class="stat-note">Select your preferences to see the summary.</p>';
+    }
+
+    function resetPickupForm(){
+      document.getElementById('requestForm').reset();
+      selectedWasteType = '';
+      selectedTimeSlot = '';
+      setPickupDateDefault();
+      renderPickupChoices();
+      updateSummary();
+    }
+
+    async function submitPickup(event){
+      event.preventDefault();
+      if(!selectedWasteType) return alert('Please select a waste type');
+      if(!selectedTimeSlot) return alert('Please select a time slot');
+
+      const submit = event.target.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const location = document.getElementById('pickupLocation').value;
+        const weight = document.getElementById('estimatedWeight').value;
+        const instructions = document.getElementById('specialInstructions').value.trim();
+        await GarbigoAuth.authFetch('/api/v1/pickups', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            wasteType: selectedWasteType,
+            scheduledDate: document.getElementById('pickupDate').value,
+            scheduledTimeSlot: selectedTimeSlot,
+            estimatedWeight: weight,
+            estimatedSize: Number(weight) >= 25 ? 'large' : Number(weight) >= 10 ? 'medium' : 'small',
+            wasteDetails: `${selectedWasteType} waste${instructions ? ` - ${instructions}` : ''}`,
+            street: location,
+            city: 'Kathmandu',
+            state: 'Bagmati',
+            zipCode: '44600',
+            additionalInfo: instructions
+          })
+        });
+        showNotice('Pickup request submitted');
+        resetPickupForm();
+        await loadPickups();
+        showSection('overview');
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    function inferWasteType(pickup){
+      if(pickup.wasteType && typeLabels[pickup.wasteType]) return pickup.wasteType;
+      const details = String(pickup.wasteDetails || '').toLowerCase();
+      if(details.includes('organic')) return 'organic';
+      if(details.includes('electronic') || details.includes('e-waste')) return 'electronic';
+      if(details.includes('hazard')) return 'hazardous';
+      if(details.includes('recycl')) return 'recyclable';
+      return 'general';
+    }
+
+    function getAddress(pickup){
+      const address = pickup.pickupLocation?.address || {};
+      return [address.street, address.city, address.state, address.zipCode].filter(Boolean).join(', ') || 'Address not available';
+    }
+
+    function mapPickup(pickup){
+      const type = inferWasteType(pickup);
+      const weight = window.GarbigoCarbon.getPickupWeightKg(pickup);
+      const status = pickup.status || 'pending';
+      return {
+        raw: pickup,
+        id: pickup._id,
+        shortId: pickup._id ? pickup._id.slice(-6).toUpperCase() : 'NEW',
+        date: formatDate(pickup.scheduledDate),
+        dateValue: pickup.scheduledDate,
+        time: formatLabel(pickup.scheduledTimeSlot),
+        type,
+        typeLabel: typeLabels[type] || formatLabel(type),
+        weight,
+        weightLabel: weight ? `${weight} kg` : formatLabel(pickup.estimatedSize || 'size pending'),
+        status,
+        statusLabel: formatLabel(status),
+        collector: pickup.assignedDriver?.fullName || pickup.assignedDriver?.username || 'Unassigned',
+        points: status === 'completed' ? Number(pickup.pointsToRedeem || 0) : 0,
+        location: getAddress(pickup),
+        details: pickup.wasteDetails || 'General pickup',
+      };
+    }
+
+    async function loadPickups(){
+      const data = await GarbigoAuth.authFetch('/api/v1/pickups');
+      cachedPickups = data.data || [];
+      pickupHistory = cachedPickups.map(mapPickup);
+      filteredHistory = [...pickupHistory];
+
+      const open = cachedPickups.filter(p=>!['completed','missed','cancelled','rejected'].includes(p.status)).length;
+      const completedPickups = cachedPickups.filter(p=>p.status==='completed');
+      const impact = window.GarbigoCarbon.summarizePickups(cachedPickups);
+      document.getElementById('openCount').textContent = open;
+      document.getElementById('completedCount').textContent = completedPickups.length;
+      document.getElementById('impactCount').textContent = window.GarbigoCarbon.formatKg(impact.co2SavedKg);
+      renderPickupRows('pickupRows', cachedPickups.slice(0, 8), true);
+      renderHistorySection();
+    }
+
+    function renderPickupRows(targetId, pickups, showAction){
+      const rows = document.getElementById(targetId);
+      rows.innerHTML = '';
+      document.getElementById('pickupEmpty').hidden = cachedPickups.length > 0;
+      pickups.forEach((pickup)=>{
+        const address = pickup.pickupLocation?.address || {};
+        const canCancel = showAction && ['pending','approved','scheduled'].includes(pickup.status);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDate(pickup.scheduledDate))}<br><span class="stat-note">${escapeHtml(formatLabel(pickup.scheduledTimeSlot))}</span></td>
+          <td>${escapeHtml(typeLabels[inferWasteType(pickup)] || pickup.wasteDetails || 'General waste')}</td>
+          <td>${escapeHtml(address.street || '-')}<br><span class="stat-note">${escapeHtml(address.city || '')}</span></td>
+          <td>${statusBadge(pickup.status)}</td>
+          <td>${canCancel ? `<button class="btn secondary" onclick="cancelPickup('${pickup._id}')">Cancel</button>` : ''}</td>
+        `;
+        rows.appendChild(tr);
+      });
+    }
+
+    function renderHistorySection(){
+      renderHistoryStats();
+      renderHistoryList();
+      renderImpact();
+      renderTimeline();
+      renderDistribution();
+    }
+
+    function renderHistoryStats(){
+      const counts = pickupHistory.reduce((acc, pickup)=> {
+        acc[pickup.type] = (acc[pickup.type] || 0) + 1;
+        return acc;
+      }, {});
+      document.getElementById('recyclableCount').textContent = counts.recyclable || 0;
+      document.getElementById('organicCount').textContent = counts.organic || 0;
+      document.getElementById('electronicCount').textContent = counts.electronic || 0;
+      document.getElementById('hazardousCount').textContent = counts.hazardous || 0;
+    }
+
+    function filterHistory(){
+      const typeFilter = document.getElementById('typeFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+      const dateFilter = document.getElementById('dateFilter').value;
+      const now = Date.now();
+      filteredHistory = pickupHistory.filter((pickup)=>{
+        if(typeFilter && pickup.type !== typeFilter) return false;
+        if(statusFilter && pickup.status !== statusFilter) return false;
+        if(!dateFilter || !pickup.dateValue) return true;
+        const pickupTime = new Date(pickup.dateValue).getTime();
+        const days = dateFilter === 'week' ? 7 : dateFilter === 'month' ? 30 : 90;
+        return now - pickupTime <= days * 86400000;
+      });
+      renderHistoryList();
+    }
+
+    function resetFilters(){
+      document.getElementById('typeFilter').value = '';
+      document.getElementById('statusFilter').value = '';
+      document.getElementById('dateFilter').value = '';
+      filteredHistory = [...pickupHistory];
+      renderHistoryList();
+    }
+
+    function renderHistoryList(){
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      if(!filteredHistory.length){
+        list.innerHTML = '<div class="empty">No pickup records match the selected filters.</div>';
+        return;
+      }
+      filteredHistory.forEach((pickup)=>{
+        const item = document.createElement('div');
+        item.className = 'record-card';
+        item.innerHTML = `
+          <div>
+            <strong>Pickup #${escapeHtml(pickup.shortId)}</strong>
+            <span class="stat-note">${escapeHtml(pickup.date)} at ${escapeHtml(pickup.time)}</span>
+          </div>
+          <span class="status ${escapeHtml(pickup.type)}">${escapeHtml(pickup.typeLabel)}</span>
+          <strong>${escapeHtml(pickup.weightLabel)}</strong>
+          ${statusBadge(pickup.status)}
+          <span>${pickup.points > 0 ? `+${pickup.points} pts` : 'In progress'}</span>
+          <button class="btn secondary" type="button" onclick="showPickupDetails('${pickup.id}')">View</button>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderImpact(){
+      const impact = window.GarbigoCarbon.summarizePickups(pickupHistory);
+      document.getElementById('impactValue').textContent = window.GarbigoCarbon.formatKg(impact.co2SavedKg);
+      document.getElementById('impactNote').textContent = impact.completedWeightKg
+        ? `Estimated from ${impact.completedWeightKg.toFixed(1)} kg completed waste by type`
+        : 'Impact appears after completed pickups';
+    }
+
+    function renderTimeline(){
+      const timeline = document.getElementById('activityTimeline');
+      const recent = pickupHistory.slice(0, 3);
+      timeline.innerHTML = recent.length
+        ? recent.map(p=>`<div class="timeline-item"><span></span><div><strong>${escapeHtml(p.statusLabel)} Pickup</strong><small>${escapeHtml(p.date)} · ${escapeHtml(p.typeLabel)}</small></div></div>`).join('')
+        : '<div class="empty">No recent pickup activity yet.</div>';
+    }
+
+    function renderDistribution(){
+      const target = document.getElementById('typeDistribution');
+      const total = Math.max(pickupHistory.length, 1);
+      const counts = pickupHistory.reduce((acc, pickup)=> {
+        acc[pickup.type] = (acc[pickup.type] || 0) + 1;
+        return acc;
+      }, {});
+      target.innerHTML = ['recyclable','organic','electronic','hazardous'].map(type=>{
+        const count = counts[type] || 0;
+        return `<div class="mini-bar-row"><span>${escapeHtml(typeLabels[type])}</span><div><i style="width:${(count / total) * 100}%"></i></div><strong>${count}</strong></div>`;
+      }).join('');
+    }
+
+    function showPickupDetails(id){
+      const pickup = pickupHistory.find(item => item.id === id);
+      if(!pickup) return;
+      const impact = window.GarbigoCarbon.calculatePickupCarbonSavingsKg(pickup);
+      const impactText = pickup.status === 'completed'
+        ? `~${impact.toFixed(1)} kg CO2e avoided`
+        : 'Pending completion';
+      document.getElementById('pickupDetailBody').innerHTML = `
+        <div class="activity-card"><strong>Pickup Information</strong>
+          <span class="stat-note">ID: #${escapeHtml(pickup.shortId)}</span>
+          <span class="stat-note">Date: ${escapeHtml(pickup.date)} · ${escapeHtml(pickup.time)}</span>
+          <span class="stat-note">Type: ${escapeHtml(pickup.typeLabel)} · ${escapeHtml(pickup.weightLabel)}</span>
+          <span class="stat-note">Location: ${escapeHtml(pickup.location)}</span>
+          <span class="stat-note">Details: ${escapeHtml(pickup.details)}</span>
+        </div>
+        <div class="activity-card"><strong>Collection Details</strong>
+          <span class="stat-note">Status: ${escapeHtml(pickup.statusLabel)}</span>
+          <span class="stat-note">Collector: ${escapeHtml(pickup.collector)}</span>
+          <span class="stat-note">Points Earned: ${pickup.points > 0 ? `+${pickup.points}` : 'Pending completion'}</span>
+          <span class="stat-note">Environmental Impact: ${escapeHtml(impactText)}</span>
+        </div>
+      `;
+      document.getElementById('pickupDetailModal').hidden = false;
+    }
+
+    function exportHistory(){
+      const headers = ['Pickup ID','Date','Time','Type','Status','Collector','Weight/Size','Location'];
+      const rows = filteredHistory.map(p=>[p.shortId,p.date,p.time,p.typeLabel,p.statusLabel,p.collector,p.weightLabel,p.location]);
+      const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'garbigo-pickup-history.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function cancelPickup(id){
+      if(!confirm('Cancel this pickup request?')) return;
+      await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/status`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status:'cancelled', cancellationReason:'Cancelled from dashboard' })
+      });
+      showNotice('Pickup cancelled');
+      loadPickups();
+      loadNotifications();
+    }
+
+    async function loadRewards(updateNotice = true){
+      const response = await GarbigoAuth.authFetch('/api/v1/rewards/me');
+      rewardAccount = response.data;
+      document.getElementById('pointsCount').textContent = rewardAccount.balance || 0;
+      renderRewards();
+      if(updateNotice && currentSection === 'rewards') showNotice('Rewards refreshed');
+    }
+
+    function renderRewards(){
+      if(!rewardAccount) return;
+      document.getElementById('totalPoints').textContent = Number(rewardAccount.balance || 0).toLocaleString();
+      document.getElementById('tierBadge').textContent = rewardAccount.tier?.name || 'Green Starter';
+      document.getElementById('nextTierNote').textContent = rewardAccount.tier?.nextTier
+        ? `Next tier: ${rewardAccount.tier.nextTier} in ${rewardAccount.tier.nextTierIn} points`
+        : 'Top tier reached';
+      document.getElementById('rewardEarnedTotal').textContent = Number(rewardAccount.totals?.earned || 0).toLocaleString();
+      document.getElementById('rewardRedeemedTotal').textContent = Number(rewardAccount.totals?.redeemed || 0).toLocaleString();
+      const rewardCo2Saved = Number(rewardAccount.impact?.co2SavedKg || 0);
+      document.getElementById('rewardImpactTotal').textContent = window.GarbigoCarbon.formatKg(rewardCo2Saved);
+
+      const progressItems = [
+        ['Monthly Goal', `${rewardAccount.monthly?.completed || 0}/${rewardAccount.monthly?.goal || 4} pickups`, rewardAccount.monthly?.progress || 0],
+        ['Eco Impact', `${window.GarbigoCarbon.formatKg(rewardCo2Saved)} CO2e avoided`, Math.min(100, Math.round(rewardCo2Saved / 2))],
+        ['Points Earned', `${rewardAccount.totals?.earned || 0} total`, Math.min(100, Math.round(((rewardAccount.totals?.earned || 0) / 1500) * 100))]
+      ];
+      document.getElementById('rewardProgressList').innerHTML = progressItems.map(([label,note,value])=>`
+        <div class="progress-item">
+          <div><span>${escapeHtml(label)}</span><strong>${escapeHtml(note)}</strong></div>
+          <div class="progress-track"><i style="width:${value}%"></i></div>
+        </div>
+      `).join('');
+
+      const activity = rewardAccount.history || [];
+      document.getElementById('rewardActivityList').innerHTML = activity.length
+        ? activity.slice(0, 5).map(tx=>`<div class="activity-card"><strong>${escapeHtml(tx.description)}</strong><span class="stat-note">${Number(tx.points || 0) > 0 ? '+' : ''}${Number(tx.points || 0)} pts · Balance ${Number(tx.balanceAfter || 0)}</span><span class="stat-note">${escapeHtml(new Date(tx.createdAt).toLocaleString())}</span></div>`).join('')
+        : '<div class="empty">No reward activity yet. Completed pickups add points automatically.</div>';
+
+      const catalog = rewardAccount.catalog || [];
+      const categories = ['All', ...new Set(catalog.map(reward => reward.category).filter(Boolean))];
+      if(!categories.includes(rewardCategoryFilter)) rewardCategoryFilter = 'All';
+      document.getElementById('rewardCategoryTabs').innerHTML = categories.map(category => `
+        <button class="${rewardCategoryFilter === category ? 'active' : ''}" type="button" onclick="setRewardCategory('${escapeHtml(category)}')">
+          ${escapeHtml(category)}
+        </button>
+      `).join('');
+
+      const filteredCatalog = rewardCategoryFilter === 'All'
+        ? catalog
+        : catalog.filter(reward => reward.category === rewardCategoryFilter);
+      document.getElementById('rewardCatalog').innerHTML = filteredCatalog.map(reward=>`
+        ${(() => {
+          const balance = Number(rewardAccount.balance || 0);
+          const missingPoints = Math.max(0, Number(reward.points || 0) - balance);
+          const actionLabel = reward.available ? 'Redeem' : `Need ${missingPoints.toLocaleString()} pts`;
+          return `
+        <div class="reward-item ${reward.available ? 'available' : 'locked'}">
+          <div class="reward-card-head">
+            <div class="reward-icon">${escapeHtml(rewardIcon(reward.icon))}</div>
+            <span class="reward-category">${escapeHtml(reward.category)}</span>
+          </div>
+          <div class="reward-copy">
+            <strong>${escapeHtml(reward.title)}</strong>
+            <span class="stat-note">${escapeHtml(reward.description)}</span>
+          </div>
+          <div class="reward-fulfillment">${escapeHtml(reward.fulfillment)}</div>
+          <div class="reward-action">
+            <div>
+              <span class="stat-note">Cost</span>
+              <strong class="reward-cost">${Number(reward.points).toLocaleString()} pts</strong>
+            </div>
+            <button class="btn ${reward.available ? '' : 'secondary'}" type="button" onclick="redeemReward('${escapeHtml(reward.id)}')">${escapeHtml(actionLabel)}</button>
+          </div>
+        </div>
+          `;
+        })()}
+      `).join('');
+
+      document.getElementById('leaderboardList').innerHTML = (rewardAccount.leaderboard || []).length
+        ? rewardAccount.leaderboard.map((user,index)=>`<div class="leaderboard-row"><span class="leader-rank">${index + 1}</span><img src="${escapeHtml(user.avatar || '/assets/default-profile.svg')}" alt="" onerror="this.src='/assets/default-profile.svg'"><div><strong>${escapeHtml(user.fullName || user.username || 'User')}</strong><span class="stat-note">@${escapeHtml(user.username || 'user')}</span></div><strong>${Number(user.points || 0).toLocaleString()} pts</strong></div>`).join('')
+        : '<div class="empty">Leaderboard appears after users earn points.</div>';
+      document.getElementById('lbUpdated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    }
+
+    function setRewardCategory(category){
+      rewardCategoryFilter = category;
+      renderRewards();
+    }
+
+    function rewardIcon(icon){
+      const icons = { badge:'✓', seedling:'♣', leaf:'◇', bag:'▣', utensils:'⌂', route:'↗', graduation:'□', gift:'✦', star:'★' };
+      return icons[icon] || '★';
+    }
+
+    async function redeemReward(id){
+      const reward = rewardAccount?.catalog?.find(item => item.id === id);
+      if(!reward) return;
+
+      const balance = Number(rewardAccount?.balance || 0);
+      const cost = Number(reward.points || 0);
+      if(balance < cost){
+        showNotice(`You need ${Number(cost - balance).toLocaleString()} more points to redeem ${reward.title}`);
+        return;
+      }
+
+      if(!confirm(`Redeem ${reward.title} for ${reward.points} points?`)) return;
+
+      try {
+        const response = await GarbigoAuth.authFetch('/api/v1/rewards/redeem', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ rewardId: id })
+        });
+        rewardAccount = response.data?.rewards || rewardAccount;
+        renderRewards();
+        showNotice('Reward redeemed and sent for fulfillment');
+        await loadNotifications();
+      } catch (error) {
+        showNotice(error.message || 'Reward redemption failed');
+      }
+    }
+
+    async function submitComplaint(event){
+      event.preventDefault();
+      const submit = event.target.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        await GarbigoAuth.authFetch('/api/v1/complaints', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            category: document.getElementById('complaintCategory').value,
+            priority: document.getElementById('complaintPriority').value,
+            title: document.getElementById('complaintTitle').value.trim(),
+            description: document.getElementById('complaintDescription').value.trim(),
+            street: document.getElementById('complaintLocation').value.trim()
+          })
+        });
+        showNotice('Complaint submitted');
+        event.target.reset();
+        loadComplaints();
+        loadNotifications();
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    async function loadComplaints(){
+      const response = await GarbigoAuth.authFetch('/api/v1/complaints');
+      const complaints = response.data || [];
+      const list = document.getElementById('complaintList');
+      list.innerHTML = '';
+      if(!complaints.length){
+        list.innerHTML = '<div class="empty">No complaints submitted.</div>';
+        return;
+      }
+      complaints.forEach((complaint)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(complaint.title)}</strong><span class="stat-note">${escapeHtml(formatLabel(complaint.category))} · ${escapeHtml(complaint.priority)} · SLA ${escapeHtml(formatDate(complaint.slaDueAt))}</span><span>${statusBadge(complaint.status)}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function loadNotifications(){
+      const response = await GarbigoAuth.authFetch('/api/v1/notifications');
+      const notifications = response.data || [];
+      document.getElementById('notificationDot').hidden = !notifications.some(n=>!n.readAt);
+      renderNotifications('notificationList', notifications);
+      renderNotifications('overviewNotifications', notifications.slice(0, 4));
+    }
+
+    function renderNotifications(targetId, notifications){
+      const list = document.getElementById(targetId);
+      if(!list) return;
+      list.innerHTML = '';
+      if(!notifications.length){
+        list.innerHTML = '<div class="empty">No notifications yet.</div>';
+        return;
+      }
+      notifications.forEach((notification)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(notification.title)}</strong><span class="stat-note">${escapeHtml(notification.message)}</span><span class="stat-note">${escapeHtml(new Date(notification.createdAt).toLocaleString())}${notification.readAt ? '' : ' · unread'}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function markNotificationsRead(){
+      await GarbigoAuth.authFetch('/api/v1/notifications/read-all', { method:'PATCH' });
+      showNotice('Notifications marked read');
+      loadNotifications();
+    }
+
+    async function loadActivities(){
+      const response = await GarbigoAuth.authFetch('/api/v1/activities');
+      const activities = response.data || [];
+      const list = document.getElementById('activityList');
+      list.innerHTML = '';
+      if(!activities.length){
+        list.innerHTML = '<div class="empty">No activity recorded yet.</div>';
+        return;
+      }
+      activities.forEach((activity)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(activity.message)}</strong><span class="stat-note">${escapeHtml(activity.action)} · ${escapeHtml(new Date(activity.createdAt).toLocaleString())}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function loadProfile(){
+      const data = await GarbigoAuth.authFetch('/api/v1/users/me');
+      currentUser = data.data;
+      document.getElementById('headerAvatar').src = currentUser.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileAvatar').src = currentUser.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileFullName').value = currentUser.fullName || '';
+      document.getElementById('profilePhone').value = currentUser.phone || '';
+      document.getElementById('profileUsername').value = currentUser.username || '';
+      document.getElementById('profileEmail').value = currentUser.email || '';
+      document.getElementById('profileAddress').value = currentUser.address || '';
+    }
+
+    async function saveProfile(event){
+      event.preventDefault();
+      const submit = event.target.querySelector('button[type="submit"]');
+      const formData = buildProfileFormData();
+      submit.disabled = true;
+      try {
+        const response = await GarbigoAuth.authFetch('/api/v1/users/me', {
+          method:'PUT',
+          body: formData
+        });
+        currentUser = response.data;
+        localStorage.setItem('user', JSON.stringify(currentUser));
+        document.getElementById('avatarFile').value = '';
+        showNotice('Profile updated');
+        loadProfile();
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    function buildProfileFormData(){
+      const formData = new FormData();
+      formData.append('fullName', document.getElementById('profileFullName').value.trim());
+      formData.append('phone', document.getElementById('profilePhone').value.trim());
+      formData.append('address', document.getElementById('profileAddress').value.trim());
+      const file = document.getElementById('avatarFile').files[0];
+      if(file) formData.append('avatar', file);
+      return formData;
+    }
+
+    function previewAvatar(event){
+      const file = event.target.files?.[0];
+      if(!file) return;
+      if(!file.type.startsWith('image/')){
+        showNotice('Please select an image file');
+        event.target.value = '';
+        return;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      document.getElementById('profileAvatar').src = previewUrl;
+      document.getElementById('headerAvatar').src = previewUrl;
+    }
+
+    function setPickupDateDefault(){
+      const pickupDate = document.getElementById('pickupDate');
+      if(!pickupDate) return;
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+      pickupDate.min = new Date().toISOString().split('T')[0];
+      pickupDate.value = tomorrow;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      currentUser = await GarbigoAuth.verifySession({ roles:['user'] });
+      if(!currentUser) return;
+      renderPickupChoices();
+      setPickupDateDefault();
+      ['pickupDate','estimatedWeight','pickupLocation','specialInstructions'].forEach((id)=>{
+        document.getElementById(id)?.addEventListener('input', updateSummary);
+        document.getElementById(id)?.addEventListener('change', updateSummary);
+      });
+      document.querySelectorAll('[data-section-link]').forEach((link)=>{
+        link.addEventListener('click', (event)=>{
+          event.preventDefault();
+          showSection(link.dataset.sectionLink);
+        });
+      });
+      await loadProfile();
+      showSection(sectionFromHash(), { skipHash:true });
+    });
+
+    window.addEventListener('hashchange', () => showSection(sectionFromHash(), { skipHash:true }));
+  </script>
+</body>
+</html>

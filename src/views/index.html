@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GARBIGO - Smart Waste Management</title>
+    <link rel="stylesheet" href="/styles/styles.css">
+    <style>
+        /* Inline tweaks for logged-in UX without touching global CSS */
+        .welcome-banner { 
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            padding: 10px 14px; 
+            border-radius: 8px; 
+            display: inline-block; 
+            margin-bottom: 14px;
+            backdrop-filter: blur(4px);
+        }
+        .quick-actions { 
+            padding: 60px 24px; 
+            background: #f7faf8; 
+        }
+        .quick-actions .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: 18px; 
+            max-width: 1100px; 
+            margin: 0 auto; 
+        }
+        .quick-card { 
+            background: #fff; 
+            border-radius: 8px; 
+            padding: 18px; 
+            border: 1px solid #e6e9ef; 
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06); 
+            transition: transform .2s ease, box-shadow .2s ease; 
+            text-decoration: none; 
+            color: inherit;
+        }
+        .quick-card:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+        }
+        .quick-card .icon { font-size: 24px; }
+        .quick-card h4 { margin: 10px 0 6px; }
+        .quick-card p { margin: 0; color: #5b6472; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav">
+            <a class="logo" href="/" aria-label="GARBIGO home">GARBIGO</a>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#workflow">Workflow</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><a href="/login" id="navAuthLink">Login</a></li>
+            </ul>
+            <div class="nav-buttons">
+                <!-- Navigation buttons removed -->
+            </div>
+        </nav>
+    </header>   
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-text">
+                <div id="welcomeBanner" class="welcome-banner" style="display:none;">
+                    Welcome back, <strong id="welcomeName">there</strong>
+                </div>
+                <span class="hero-kicker">Kathmandu smart waste operations</span>
+                <h1>Cleaner streets, verified pickups, and accountable collection routes.</h1>
+                <p>GARBIGO connects residents, garbage collectors, and admins through one clean workflow: request pickup, assign a collector, track service, verify completion, and reward sustainable action.</p>
+                <div class="hero-proof-row" aria-label="Platform highlights">
+                    <span><strong>10 pts</strong> per completed pickup</span>
+                    <span><strong>Role based</strong> dashboards</span>
+                    <span><strong>Live</strong> task updates</span>
+                </div>
+                <div class="cta-buttons">
+                    <a href="/request-pickup" id="requestPickupBtn" class="btn btn-primary">Request Pickup</a>
+                    <a href="/registration" id="heroJoinBtn" class="btn btn-outline">Join us today</a>
+                </div>
+            </div>
+            <div class="hero-ops-board" aria-label="GARBIGO operations snapshot">
+                <div class="ops-board-header">
+                    <span>Live dispatch preview</span>
+                    <strong>Today</strong>
+                </div>
+                <div class="ops-map">
+                    <span class="route-line route-line-one"></span>
+                    <span class="route-line route-line-two"></span>
+                    <span class="route-pin pin-one">1</span>
+                    <span class="route-pin pin-two">2</span>
+                    <span class="route-pin pin-three">3</span>
+                </div>
+                <div class="ops-panel">
+                    <div><span>Pending requests</span><strong>24</strong></div>
+                    <div><span>Active routes</span><strong>8</strong></div>
+                    <div><span>Complaints resolved</span><strong>92%</strong></div>
+                    <div><span>Reward points issued</span><strong>1.8k</strong></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- User Types Section -->
+    <section class="user-types" id="userTypes">
+        <div class="container">
+            <h2 class="section-title">Choose Your Role</h2>
+            <div class="user-types-grid">
+                <div class="user-card">
+                    <div class="user-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M3 11.5 12 4l9 7.5"></path>
+                            <path d="M5.5 10.5V20h13v-9.5"></path>
+                            <path d="M9.5 20v-5h5v5"></path>
+                        </svg>
+                    </div>
+                    <h3>Resident Portal</h3>
+                    <p>Request convenient pickup services, track progress, report problems, and earn rewards for verified collections.</p>
+                    <ul class="user-features">
+                        <li>Schedule pickup requests</li>
+                        <li>Track pickup history</li>
+                        <li>Earn reward points</li>
+                        <li>Receive status notifications</li>
+                        <li>Eco-impact dashboard</li>
+                    </ul>
+                    <a href="/registration" class="btn btn-primary">Get Started</a>
+                </div>
+                
+                <div class="user-card">
+                    <div class="user-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M3 7h10v9H3z"></path>
+                            <path d="M13 10h4l4 4v2h-8z"></path>
+                            <path d="M6.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path>
+                            <path d="M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path>
+                        </svg>
+                    </div>
+                    <h3>Collector Workspace</h3>
+                    <p>Receive assigned jobs, follow route order, update task status, and complete pickups with proof records.</p>
+                    <ul class="user-features">
+                        <li>View assigned pickup requests</li>
+                        <li>Optimize collection routes</li>
+                        <li>Update pickup lifecycle</li>
+                        <li>Upload completion proof</li>
+                        <li>Performance analytics</li>
+                    </ul>
+                    <a href="/registration" class="btn btn-primary">Join Network</a>
+                </div>
+
+                <div class="user-card">
+                    <div class="user-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 5h16"></path>
+                            <path d="M5 8h14v11H5z"></path>
+                            <path d="M8 12h3"></path>
+                            <path d="M8 16h8"></path>
+                            <path d="M14 12h2"></path>
+                        </svg>
+                    </div>
+                    <h3>Admin Command Center</h3>
+                    <p>Assign collectors, monitor complaints, manage rewards, and keep operational records consistent.</p>
+                    <ul class="user-features">
+                        <li>Dispatch pickup requests</li>
+                        <li>Manage users and collectors</li>
+                        <li>Track fulfillment and complaints</li>
+                        <li>Analyze service activity</li>
+                        <li>Maintain reward catalog</li>
+                    </ul>
+                    <a href="/login" class="btn btn-primary">Admin Login</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Actions (visible when logged in) -->
+    <section id="quickActions" class="quick-actions" style="display:none;">
+        <div class="container">
+            <h2 class="section-title" style="text-align:center; margin-bottom: 22px;">Quick Actions</h2>
+            <div class="grid">
+                <a href="/smart-request" class="quick-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M7 3v4"></path>
+                            <path d="M17 3v4"></path>
+                            <path d="M4 8h16"></path>
+                            <path d="M5 5h14v15H5z"></path>
+                            <path d="M8 13h3"></path>
+                            <path d="M8 17h6"></path>
+                        </svg>
+                    </div>
+                    <h4>Schedule Pickup</h4>
+                    <p>Book a smart request with your preferred time.</p>
+                </a>
+                <a href="/pickup-history" class="quick-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 12a8 8 0 1 0 3-6.2"></path>
+                            <path d="M4 5v5h5"></path>
+                            <path d="M12 8v5l3 2"></path>
+                        </svg>
+                    </div>
+                    <h4>View History</h4>
+                    <p>Review past pickups and details.</p>
+                </a>
+                <a href="/rewards-program" class="quick-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 10h16v10H4z"></path>
+                            <path d="M12 10v10"></path>
+                            <path d="M4 14h16"></path>
+                            <path d="M8.5 10C6 8.5 7 5.5 9.5 6c1.5.3 2.5 2 2.5 4"></path>
+                            <path d="M15.5 10C18 8.5 17 5.5 14.5 6c-1.5.3-2.5 2-2.5 4"></path>
+                        </svg>
+                    </div>
+                    <h4>My Rewards</h4>
+                    <p>Track and redeem your points.</p>
+                </a>
+                <a href="/dashboard" class="quick-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 13a8 8 0 0 1 16 0"></path>
+                            <path d="M12 13l4-4"></path>
+                            <path d="M5 17h14"></path>
+                            <path d="M8 20h8"></path>
+                        </svg>
+                    </div>
+                    <h4>Dashboard</h4>
+                    <p>Manage account and requests.</p>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="features-container">
+            <span class="section-eyebrow">Operational visibility</span>
+            <h2 class="section-title">Everything a smart garbage collection system needs</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M6 4h12v16H6z"></path>
+                            <path d="M9 8h6"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M9 16h3"></path>
+                        </svg>
+                    </div>
+                    <h3>Smart Request System</h3>
+                    <p>Easy-to-use interface for scheduling waste pickups with preferred time slots and special requirements.</p>
+                    <a href="/smart-request" class="btn btn-outline">Learn More</a>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"></path>
+                        </svg>
+                    </div>
+                    <h3>Reward Points Program</h3>
+                    <p>Earn points for completed pickups and redeem from a catalog managed by admins.</p>
+                    <a href="/rewards-program" class="btn btn-outline">View Rewards</a>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M5 18c4-1 4-11 9-12 2-.4 4 1 5 3"></path>
+                            <path d="M4 18h4"></path>
+                            <path d="M15 6h4v4"></path>
+                            <path d="M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path>
+                            <path d="M20 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path>
+                        </svg>
+                    </div>
+                    <h3>Route Optimization</h3>
+                    <p>Route queues help collectors prioritize scheduled stops and reduce unnecessary travel.</p>
+                    <a href="/route-optimization" class="btn btn-outline">See Demo</a>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M5 5h14v14H5z"></path>
+                            <path d="M8 9h8"></path>
+                            <path d="M8 13h8"></path>
+                            <path d="M8 17h5"></path>
+                        </svg>
+                    </div>
+                    <h3>Pickup History</h3>
+                    <p>Complete tracking of all past collections, environmental impact metrics, and progress reports.</p>
+                    <a href="/pickup-history" class="btn btn-outline">View History</a>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M5 19c7 0 14-5 14-14-9 0-14 5-14 14z"></path>
+                            <path d="M5 19c3-5 7-8 14-14"></path>
+                        </svg>
+                    </div>
+                    <h3>Sustainability Tracking</h3>
+                    <p>Monitor CO2 savings, completed pickups, reward activity, and collection progress.</p>
+                    <a href="/dashboard#rewards" class="btn btn-outline">Impact Report</a>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"></path>
+                            <path d="M10 20a2 2 0 0 0 4 0"></path>
+                        </svg>
+                    </div>
+                    <h3>Real-time Updates</h3>
+                    <p>Live notifications for pickup status, collector location, and estimated arrival times.</p>
+                    <a href="/dashboard" class="btn btn-outline">Try Now</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="workflow" class="workflow-section">
+        <div class="container">
+            <span class="section-eyebrow">Service workflow</span>
+            <h2 class="section-title">From pickup request to verified completion</h2>
+            <div class="workflow-grid">
+                <article class="workflow-card">
+                    <span aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 7h16"></path>
+                            <path d="M4 12h10"></path>
+                            <path d="M4 17h7"></path>
+                            <path d="M17 14l3 3-3 3"></path>
+                            <path d="M13 17h7"></path>
+                        </svg>
+                    </span>
+                    <h3>Resident submits request</h3>
+                    <p>Waste type, location, schedule, and notes are stored in MongoDB for dispatch.</p>
+                </article>
+                <article class="workflow-card">
+                    <span aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 5h16v14H4z"></path>
+                            <path d="M8 9h8"></path>
+                            <path d="M8 13h5"></path>
+                            <path d="M15 16l2 2 4-5"></path>
+                        </svg>
+                    </span>
+                    <h3>Admin assigns collector</h3>
+                    <p>Admins select the right garbage collector and monitor active workload.</p>
+                </article>
+                <article class="workflow-card">
+                    <span aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M3 7h10v9H3z"></path>
+                            <path d="M13 10h4l4 4v2h-8z"></path>
+                            <path d="M6.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path>
+                            <path d="M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path>
+                        </svg>
+                    </span>
+                    <h3>Collector updates field status</h3>
+                    <p>Assigned collectors start jobs, complete pickups, or report missed service.</p>
+                </article>
+                <article class="workflow-card">
+                    <span aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M20 7 9 18l-5-5"></path>
+                            <path d="M15 4h5v5"></path>
+                            <path d="M4 20h16"></path>
+                        </svg>
+                    </span>
+                    <h3>Records and rewards update</h3>
+                    <p>Completion creates activity, notifications, and automatic reward points.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="services">
+        <div class="container">
+            <span class="section-eyebrow">Waste categories</span>
+            <h2 class="section-title">Services designed for everyday city waste</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M3 11.5 12 4l9 7.5"></path>
+                            <path d="M5.5 10.5V20h13v-9.5"></path>
+                            <path d="M9 15h6"></path>
+                        </svg>
+                    </div>
+                    <h3>Household Pickup</h3>
+                    <p>Scheduled residential waste collection right from your location in Kathmandu.</p>
+                    <a href="/smart-request" class="btn btn-outline">Schedule Pickup</a>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M8 5h8v14H8z"></path>
+                            <path d="M11 17h2"></path>
+                            <path d="M6 9H4"></path>
+                            <path d="M20 9h-2"></path>
+                            <path d="M6 15H4"></path>
+                            <path d="M20 15h-2"></path>
+                        </svg>
+                    </div>
+                    <h3>E-waste Collection</h3>
+                    <p>Safe disposal of electronics like phones, batteries, and laptops.</p>
+                    <a href="/smart-request" class="btn btn-outline">Book E-waste</a>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M4 8h16v11H4z"></path>
+                            <path d="M7 8V5h10v3"></path>
+                            <path d="M7 13h10"></path>
+                        </svg>
+                    </div>
+                    <h3>Bulk Waste</h3>
+                    <p>On-demand collection for large items and community cleanups.</p>
+                    <a href="/smart-request" class="btn btn-outline">Request Service</a>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M12 3 2.5 20h19z"></path>
+                            <path d="M12 8v5"></path>
+                            <path d="M12 17h.01"></path>
+                        </svg>
+                    </div>
+                    <h3>Hazardous Waste</h3>
+                    <p>Special handling for chemicals, paint, and other hazardous materials.</p>
+                    <a href="/contact" class="btn btn-outline">Talk to Us</a>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M7 7h7l-2-3"></path>
+                            <path d="M14 7l-3 5"></path>
+                            <path d="M17 17h-7l2 3"></path>
+                            <path d="M10 17l3-5"></path>
+                            <path d="M6 16l-3-5h6"></path>
+                            <path d="M18 8l3 5h-6"></path>
+                        </svg>
+                    </div>
+                    <h3>Recycling Support</h3>
+                    <p>Guidance and pickup tailored to maximize recycling and rewards.</p>
+                    <a href="/rewards-program" class="btn btn-outline">See Rewards</a>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">
+                        <svg class="card-svg" viewBox="0 0 24 24">
+                            <path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+                            <path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path>
+                            <path d="M3 20c.7-4 3-6 5-6s4.3 2 5 6"></path>
+                            <path d="M11 20c.6-3.5 2.4-5.5 5-5.5s4.4 2 5 5.5"></path>
+                        </svg>
+                    </div>
+                    <h3>Community Programs</h3>
+                    <p>Partner with local wards and groups to run cleanup drives.</p>
+                    <a href="/contact" class="btn btn-outline">Partner With Us</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="stats-container">
+            <div class="stat-item">
+                <h3>Role based</h3>
+                <p>User, collector, and admin dashboards</p>
+            </div>
+            <div class="stat-item">
+                <h3>10 pts</h3>
+                <p>Automatic reward per completed pickup</p>
+            </div>
+            <div class="stat-item">
+                <h3>Live</h3>
+                <p>Assignment and notification tracking</p>
+            </div>
+            <div class="stat-item">
+                <h3>Proof</h3>
+                <p>Completion records and activity logs</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="cta-content">
+            <h2>Ready to Make a Difference?</h2>
+            <p>Join thousands of contributors and collectors working together for a sustainable future. Every pickup counts towards a cleaner planet.</p>
+            <div class="cta-buttons">
+                <a href="/registration" id="ctaJoinBtn" class="btn btn-primary">Join us today</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>GARBIGO</h4>
+                <p>Smart waste management for a sustainable future. Connecting communities through responsible waste collection.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Quick Links</h4>
+                <a href="#workflow">How It Works</a>
+                <a href="#features">Platform Features</a>
+                <a href="/rewards-program">Rewards Program</a>
+                <a href="/contact">Support</a>
+            </div>
+            <div class="footer-section">
+                <h4>For Contributors</h4>
+                <a href="/smart-request">Request Pickup</a>
+                <a href="/pickup-history">Pickup History</a>
+                <a href="/dashboard#rewards">My Rewards</a>
+                <a href="/profile">Account Settings</a>
+            </div>
+            <div class="footer-section">
+                <h4>For Collectors</h4>
+                <a href="/registration">Join Network</a>
+                <a href="/collector">Collector Dashboard</a>
+                <a href="/route-optimization">Route Planning</a>
+                <a href="/contact">Resources</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 GARBIGO. All rights reserved. Building a sustainable future together.</p>
+        </div>
+    </footer>
+    <script src="/scripts/auth.js"></script>
+    <button id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top" style="display:none;">↑</button>
+<script>
+    // Homepage tweaks for logged-in users
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            const userStr = localStorage.getItem('user');
+            const token = localStorage.getItem('accessToken');
+            const isAuthed = !!userStr && !!token;
+
+            const welcomeBanner = document.getElementById('welcomeBanner');
+            const welcomeName = document.getElementById('welcomeName');
+            const quickActions = document.getElementById('quickActions');
+            const userTypes = document.getElementById('userTypes');
+            const heroJoin = document.getElementById('heroJoinBtn');
+            const ctaJoin = document.getElementById('ctaJoinBtn');
+
+            if (isAuthed) {
+                const user = JSON.parse(userStr);
+                const name = user?.fullName || user?.username || 'there';
+                if (welcomeBanner && welcomeName) {
+                    welcomeName.textContent = name;
+                    welcomeBanner.style.display = 'inline-block';
+                }
+                if (quickActions) quickActions.style.display = 'block';
+                if (userTypes) userTypes.style.display = 'none';
+                if (heroJoin) heroJoin.style.display = 'none';
+                if (ctaJoin) ctaJoin.style.display = 'none';
+                const requestBtn = document.getElementById('requestPickupBtn');
+                if (requestBtn) requestBtn.textContent = 'Request a Pickup Now';
+            }
+        } catch (e) {
+            console.warn('Auth UI tweak error:', e);
+        }
+    });
+</script>
+<script>
+    // Back to top button + active nav highlight
+    (function(){
+        const btn = document.getElementById('backToTop');
+        const navLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+        const sections = navLinks
+            .map(a => document.querySelector(a.getAttribute('href')))
+            .filter(Boolean);
+
+        function onScroll(){
+            const y = window.scrollY || document.documentElement.scrollTop;
+            if (btn) {
+                if (y > 500) { btn.classList.add('show'); btn.style.display = 'grid'; }
+                else { btn.classList.remove('show'); btn.style.display = 'none'; }
+            }
+            // Active link highlight
+            let activeId = null;
+            for (const sec of sections){
+                const rect = sec.getBoundingClientRect();
+                const top = rect.top + window.scrollY - 120; // header offset
+                if (y >= top) activeId = '#' + sec.id;
+            }
+            navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === activeId));
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        if (btn) btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - GARBIGO</title>
+  <link rel="stylesheet" href="/styles/dashboard.css" />
+</head>
+<body class="dashboard-shell" data-auth-required="true" data-roles="admin">
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand-home" href="/" aria-label="GARBIGO home"><span class="brand-mark" aria-hidden="true"></span><span>GARBIGO</span></a>
+      <div class="role-pill">Admin Command Center</div>
+      <nav class="side-nav">
+        <a class="active" href="#operations" data-section-link="operations">Operations</a>
+        <a href="#users" data-section-link="users">Users</a>
+        <a href="#rewards" data-section-link="rewards">Rewards</a>
+        <a href="#complaints" data-section-link="complaints">Complaints</a>
+        <a href="#activity" data-section-link="activity">Activity</a>
+        <a href="#profile" data-section-link="profile">Profile</a>
+        <button type="button" onclick="GarbigoAuth.logout()">Logout</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <div class="eyebrow">Admin Dashboard</div>
+          <h1 id="sectionTitle">Operations</h1>
+          <p id="sectionSubtitle" class="stat-note">Monitor demand, assign collectors, and keep the request lifecycle moving.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" type="button" onclick="refreshCurrentSection()" aria-label="Refresh current section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v6h-6"/></svg>
+          </button>
+          <button class="icon-btn" type="button" onclick="showSection('notifications')" aria-label="Open notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notificationDot" class="notification-dot" hidden></span>
+          </button>
+          <button class="avatar-btn" type="button" onclick="showSection('profile')" aria-label="Open profile">
+            <img id="headerAvatar" src="/assets/default-profile.svg" alt="" />
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-operations">
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">Users</div><div id="adminUsers" class="stat-value">0</div><div class="stat-note">All registered accounts</div></article>
+          <article class="panel stat"><div class="stat-label">Pending</div><div id="adminPending" class="stat-value">0</div><div class="stat-note">Need dispatch review</div></article>
+          <article class="panel stat"><div class="stat-label">In Progress</div><div id="adminProgress" class="stat-value">0</div><div class="stat-note">Active field work</div></article>
+          <article class="panel stat"><div class="stat-label">Completed</div><div id="adminCompleted" class="stat-value">0</div><div class="stat-note">Closed requests</div></article>
+          <article class="panel stat"><div class="stat-label">Open Complaints</div><div id="adminComplaints" class="stat-value">0</div><div class="stat-note">Citizen issues to resolve</div></article>
+        </div>
+
+        <div class="grid two-col">
+          <article class="panel">
+            <div class="toolbar"><h2>Pickup Dispatch</h2><span class="stat-note">Assign and supervise work</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Customer</th><th>Waste</th><th>Status</th><th>Collector</th><th>Actions</th></tr></thead>
+                <tbody id="adminPickupRows"></tbody>
+              </table>
+            </div>
+            <div id="adminPickupEmpty" class="empty" hidden>No pickup requests yet.</div>
+          </article>
+
+          <article class="panel">
+            <div class="toolbar"><h2>Recent Activity</h2><a class="btn secondary" href="#activity" data-section-link="activity">View All</a></div>
+            <div id="activityList" class="grid"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-users" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>User Management</h2>
+              <p class="stat-note">Review resident, collector, and admin accounts without leaving the dashboard.</p>
+            </div>
+            <label>
+              Role
+              <select id="userRoleFilter" onchange="loadUsers()">
+                <option value="">Users and collectors</option>
+                <option value="user">Users</option>
+                <option value="collector">Collectors</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+              <tbody id="adminUserRows"></tbody>
+            </table>
+          </div>
+          <div id="adminUserEmpty" class="empty" hidden>No users found.</div>
+        </article>
+
+        <article class="panel">
+          <div class="toolbar"><h2>Admin Accounts</h2><span class="stat-note">Shown separately from users and collectors</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Joined</th></tr></thead>
+              <tbody id="adminRows"></tbody>
+            </table>
+          </div>
+          <div id="adminEmpty" class="empty" hidden>No admin accounts found.</div>
+        </article>
+
+        <article class="panel" id="userDetailPanel" hidden>
+          <div class="toolbar"><h2 id="userDetailTitle">User Details</h2><button class="btn secondary" type="button" onclick="document.getElementById('userDetailPanel').hidden=true">Close</button></div>
+          <div id="userDetailBody" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-rewards" hidden>
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">Catalog Items</div><div id="rewardCatalogTotal" class="stat-value">0</div><div class="stat-note">Visible active rewards</div></article>
+          <article class="panel stat"><div class="stat-label">Active Rewards</div><div id="rewardActiveTotal" class="stat-value">0</div><div class="stat-note">Visible to users</div></article>
+          <article class="panel stat"><div class="stat-label">Pending Fulfillment</div><div id="rewardPendingTotal" class="stat-value">0</div><div class="stat-note">Redeemed by users</div></article>
+          <article class="panel stat"><div class="stat-label">Fulfilled</div><div id="rewardFulfilledTotal" class="stat-value">0</div><div class="stat-note">Completed redemptions</div></article>
+          <article class="panel stat"><div class="stat-label">Points Redeemed</div><div id="rewardRedeemedPoints" class="stat-value">0</div><div class="stat-note">Total user spend</div></article>
+        </div>
+
+        <div class="grid dashboard-feature-grid">
+          <article class="panel">
+            <div class="toolbar">
+              <div>
+                <h2>Reward Redemption Tracking</h2>
+                <p class="stat-note">Track user redemptions and update fulfillment status.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>User</th><th>Reward</th><th>Points</th><th>Status</th><th>Fulfillment</th></tr></thead>
+                <tbody id="adminRewardRedemptionRows"></tbody>
+              </table>
+            </div>
+            <div id="adminRewardRedemptionEmpty" class="empty" hidden>No reward redemptions yet.</div>
+          </article>
+
+          <aside class="panel">
+            <div class="toolbar">
+              <div>
+                <h2 id="rewardCatalogFormTitle">Add Reward</h2>
+                <p class="stat-note">Create and update the catalog users redeem from.</p>
+              </div>
+              <button class="btn secondary" type="button" onclick="resetRewardCatalogForm()">Clear</button>
+            </div>
+            <form id="rewardCatalogForm" class="form-grid" onsubmit="saveRewardCatalog(event)">
+              <input id="rewardCatalogRecordId" type="hidden" />
+              <label>Reward ID
+                <input id="rewardCatalogRewardId" type="text" placeholder="eco-badge" />
+              </label>
+              <label>Title
+                <input id="rewardCatalogTitle" type="text" required placeholder="Eco Supporter Badge" />
+              </label>
+              <label>Category
+                <input id="rewardCatalogCategory" type="text" required placeholder="Starter" />
+              </label>
+              <label>Points
+                <input id="rewardCatalogPoints" type="number" min="1" required placeholder="10" />
+              </label>
+              <label>Icon
+                <input id="rewardCatalogIcon" type="text" placeholder="gift" />
+              </label>
+              <label>Sort order
+                <input id="rewardCatalogSortOrder" type="number" placeholder="1" />
+              </label>
+              <label class="form-wide">Description
+                <textarea id="rewardCatalogDescription" required rows="3" placeholder="What the user receives"></textarea>
+              </label>
+              <label class="form-wide">Fulfillment
+                <textarea id="rewardCatalogFulfillment" required rows="2" placeholder="How this reward is fulfilled"></textarea>
+              </label>
+              <label class="checkbox-row form-wide">
+                <input id="rewardCatalogActive" type="checkbox" checked />
+                Active and visible to users
+              </label>
+              <div class="form-wide actions">
+                <button id="rewardCatalogSubmit" class="btn" type="submit">Save Reward</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>Reward Catalog</h2>
+              <p class="stat-note">Edit rewards or archive them so they are hidden from users while history stays intact.</p>
+            </div>
+          </div>
+          <div id="adminRewardCatalogList" class="reward-catalog"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-activity" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>System Activity</h2>
+              <p class="stat-note">Audit trail for signups, logins, pickup creation, assignment, and status changes.</p>
+            </div>
+          </div>
+          <div id="activityRows" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-notifications" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <h2>Notifications</h2>
+            <button class="btn secondary" type="button" onclick="markNotificationsRead()">Mark Read</button>
+          </div>
+          <div id="notificationList" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-complaints" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>Complaint Monitoring</h2>
+              <p class="stat-note">Assign complaints, track SLA urgency, and close citizen issues.</p>
+            </div>
+            <button class="btn secondary" type="button" onclick="loadComplaints()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Issue</th><th>Reporter</th><th>Priority</th><th>SLA</th><th>Status</th><th>Assignee</th><th>Actions</th></tr></thead>
+              <tbody id="adminComplaintRows"></tbody>
+            </table>
+          </div>
+          <div id="adminComplaintEmpty" class="empty" hidden>No complaints found.</div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-profile" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>Admin Profile</h2>
+              <p class="stat-note">Manage your account details inside the admin dashboard.</p>
+            </div>
+          </div>
+          <form id="adminProfileForm" class="form-grid" onsubmit="saveProfile(event)">
+            <div class="form-wide profile-inline">
+              <div class="avatar-panel">
+                <img id="profileAvatar" src="/assets/default-profile.svg" alt="Profile avatar" />
+                <input id="avatarFile" type="file" accept="image/*" onchange="previewAvatar(event)" />
+              </div>
+            </div>
+            <label>Full name
+              <input id="profileFullName" type="text" autocomplete="name" />
+            </label>
+            <label>Phone
+              <input id="profilePhone" type="tel" autocomplete="tel" />
+            </label>
+            <label>Username
+              <input id="profileUsername" type="text" readonly />
+            </label>
+            <label>Email
+              <input id="profileEmail" type="email" readonly />
+            </label>
+            <label class="form-wide">Address
+              <input id="profileAddress" type="text" autocomplete="street-address" />
+            </label>
+            <div class="form-wide actions">
+              <button class="btn" type="submit">Save Profile</button>
+            </div>
+          </form>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="managedUserModal" class="dialog-backdrop" hidden>
+    <div class="dialog-card">
+      <div class="toolbar">
+        <div>
+          <div class="eyebrow">Managed Account</div>
+          <h2 id="managedUserTitle">User Details</h2>
+          <p id="managedUserSubtitle" class="stat-note"></p>
+        </div>
+        <button class="icon-btn" type="button" onclick="closeDialog('managedUserModal')" aria-label="Close user details">×</button>
+      </div>
+      <div id="managedUserBody" class="detail-grid"></div>
+    </div>
+  </div>
+
+  <script src="/scripts/auth.js"></script>
+  <script>
+    let collectors = [];
+    let currentSection = 'operations';
+    let currentAdmin;
+    let adminRewardState = { catalog: [], redemptions: [] };
+    const sectionMeta = {
+      operations: {
+        title: 'Operations',
+        subtitle: 'Monitor demand, assign collectors, and keep the request lifecycle moving.'
+      },
+      users: {
+        title: 'Users',
+        subtitle: 'Manage role visibility and account records from the same dashboard shell.'
+      },
+      rewards: {
+        title: 'Rewards',
+        subtitle: 'Track user redemptions and manage the reward catalog dynamically.'
+      },
+      complaints: {
+        title: 'Complaints',
+        subtitle: 'Assign, monitor, and resolve citizen service issues.'
+      },
+      activity: {
+        title: 'Activity',
+        subtitle: 'Review system events and operational history without changing pages.'
+      },
+      notifications: {
+        title: 'Notifications',
+        subtitle: 'Role-based admin updates, alerts, and management notices.'
+      },
+      profile: {
+        title: 'Profile',
+        subtitle: 'Update your admin account details inside the dashboard.'
+      }
+    };
+
+    function showNotice(message){ const n=document.createElement('div'); n.className='notice'; n.textContent=message; document.body.appendChild(n); setTimeout(()=>n.remove(),2600); }
+    function escapeHtml(value){ return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+    function formatDate(value){ return value ? new Date(value).toLocaleDateString() : '-'; }
+    function statusBadge(status){ return `<span class="status ${escapeHtml(status)}">${escapeHtml(status)}</span>`; }
+    function roleBadge(role){ return `<span class="status ${escapeHtml(role)}">${escapeHtml(role)}</span>`; }
+    function sectionFromHash(){ return (window.location.hash || '#operations').replace('#','') || 'operations'; }
+    function closeDialog(id){ document.getElementById(id).hidden = true; }
+
+    function renderActivity(targetId, activities){
+      const target = document.getElementById(targetId);
+      target.innerHTML = '';
+      if(!activities?.length){
+        target.innerHTML = '<div class="empty">No activity recorded yet.</div>';
+        return;
+      }
+
+      activities.forEach((activity)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        const actor = activity.actor?.fullName || activity.actor?.username || activity.actorRole || 'System';
+        item.innerHTML = `
+          <strong>${escapeHtml(activity.message)}</strong>
+          <span class="stat-note">${escapeHtml(actor)} · ${escapeHtml(new Date(activity.createdAt).toLocaleString())}</span>
+          <span class="stat-note">${escapeHtml(activity.action || '')}</span>
+        `;
+        target.appendChild(item);
+      });
+    }
+
+    function showSection(section, options = {}){
+      const nextSection = sectionMeta[section] ? section : 'operations';
+      currentSection = nextSection;
+
+      document.querySelectorAll('.dashboard-section').forEach((panel)=>{
+        panel.hidden = panel.id !== `section-${nextSection}`;
+      });
+      document.querySelectorAll('[data-section-link]').forEach((link)=>{
+        link.classList.toggle('active', link.dataset.sectionLink === nextSection);
+      });
+
+      document.getElementById('sectionTitle').textContent = sectionMeta[nextSection].title;
+      document.getElementById('sectionSubtitle').textContent = sectionMeta[nextSection].subtitle;
+
+      if(!options.skipHash && window.location.hash !== `#${nextSection}`){
+        history.replaceState(null, '', `#${nextSection}`);
+      }
+
+      refreshCurrentSection();
+    }
+
+    function refreshCurrentSection(){
+      if(currentSection === 'users') return loadUsers();
+      if(currentSection === 'rewards') return loadAdminRewards();
+      if(currentSection === 'complaints') return loadComplaints();
+      if(currentSection === 'activity') return loadActivity();
+      if(currentSection === 'notifications') return loadNotifications();
+      if(currentSection === 'profile') return loadProfile();
+      return loadAdmin();
+    }
+
+    async function assignPickup(id, select){
+      if(!select.value) return;
+      select.disabled = true;
+      try {
+        await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/assign`, {
+          method:'PATCH',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ collectorId: select.value })
+        });
+        showNotice('Pickup assigned to collector');
+        loadAdmin();
+      } catch (error) {
+        showNotice(error.message || 'Pickup assignment failed');
+        loadAdmin();
+      } finally {
+        select.disabled = false;
+      }
+    }
+
+    async function setStatus(id, status){
+      await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/status`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status, notes:`Admin marked ${status}` })
+      });
+      showNotice(`Pickup marked ${status}`);
+      loadAdmin();
+    }
+
+    function collectorSelect(pickup){
+      const selectedId = pickup.assignedDriver?._id || '';
+      if(!collectors.length){
+        return '<select disabled><option>No active collectors</option></select>';
+      }
+      return `<select onchange="assignPickup('${pickup._id}', this)">
+        <option value="">Assign collector</option>
+        ${collectors.map(c=>`<option value="${escapeHtml(c._id)}" ${c._id===selectedId?'selected':''}>${escapeHtml(c.fullName || c.username)} · ${Number(c.activeJobs || 0)} active</option>`).join('')}
+      </select>`;
+    }
+
+    async function loadAdmin(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+      const [overview, pickups] = await Promise.all([
+        GarbigoAuth.authFetch('/api/v1/admin/overview'),
+        GarbigoAuth.authFetch('/api/v1/pickups')
+      ]);
+      const data = overview.data;
+      collectors = data.activeCollectors || [];
+      document.getElementById('adminUsers').textContent = data.totalUsers || 0;
+      document.getElementById('adminPending').textContent = (data.pickupsByStatus.pending || 0) + (data.pickupsByStatus.approved || 0);
+      document.getElementById('adminProgress').textContent = data.pickupsByStatus['in-progress'] || 0;
+      document.getElementById('adminCompleted').textContent = data.pickupsByStatus.completed || 0;
+      document.getElementById('adminComplaints').textContent = (data.complaintsByStatus.open || 0) + (data.complaintsByStatus.assigned || 0) + (data.complaintsByStatus['in-progress'] || 0);
+
+      const rows = document.getElementById('adminPickupRows');
+      rows.innerHTML = '';
+      const pickupList = pickups.data || [];
+      document.getElementById('adminPickupEmpty').hidden = pickupList.length > 0;
+      pickupList.forEach((pickup)=>{
+        const customer = pickup.requestor || {};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDate(pickup.scheduledDate))}<br><span class="stat-note">${escapeHtml(pickup.scheduledTimeSlot)}</span></td>
+          <td>${escapeHtml(customer.fullName || customer.username || '-')}<br><span class="stat-note">${escapeHtml(customer.email || '')}</span></td>
+          <td>${escapeHtml(pickup.wasteDetails || pickup.wasteType || '-')}</td>
+          <td>${statusBadge(pickup.status)}</td>
+          <td>${collectorSelect(pickup)}</td>
+          <td><div class="actions">
+            ${pickup.status === 'pending' ? `<button class="btn secondary" onclick="setStatus('${pickup._id}','approved')">Approve</button>` : ''}
+            ${pickup.status !== 'rejected' && pickup.status !== 'completed' ? `<button class="btn danger" onclick="setStatus('${pickup._id}','rejected')">Reject</button>` : ''}
+          </div></td>
+        `;
+        rows.appendChild(tr);
+      });
+
+      renderActivity('activityList', (data.recentActivities || []).slice(0, 5));
+    }
+
+    async function loadUsers(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+      const role = document.getElementById('userRoleFilter')?.value;
+      const path = role ? `/api/v1/admin/users?role=${encodeURIComponent(role)}` : '/api/v1/admin/users';
+      const [response, adminResponse] = await Promise.all([
+        GarbigoAuth.authFetch(path),
+        GarbigoAuth.authFetch('/api/v1/admin/admins')
+      ]);
+      const users = response.data || [];
+      const rows = document.getElementById('adminUserRows');
+      rows.innerHTML = '';
+      document.getElementById('adminUserEmpty').hidden = users.length > 0;
+
+      users.forEach((user)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(user.fullName || user.username || '-')}<br><span class="stat-note">${escapeHtml(user.username || '')}</span></td>
+          <td>${escapeHtml(user.email || '-')}</td>
+          <td>${roleBadge(user.role || '-')}</td>
+          <td>${escapeHtml(user.phone || '-')}</td>
+          <td>${user.isActive ? '<span class="status completed">Active</span>' : '<span class="status cancelled">Inactive</span>'}</td>
+          <td>${escapeHtml(formatDate(user.createdAt))}</td>
+          <td><div class="actions">
+            <button class="btn secondary" onclick="viewManagedUser('${user._id}')">View</button>
+            <button class="btn danger" onclick="deleteManagedUser('${user._id}')">Delete</button>
+          </div></td>
+        `;
+        rows.appendChild(tr);
+      });
+
+      const adminRows = document.getElementById('adminRows');
+      const admins = adminResponse.data || [];
+      adminRows.innerHTML = '';
+      document.getElementById('adminEmpty').hidden = admins.length > 0;
+      admins.forEach((item)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.fullName || item.username || '-')}<br><span class="stat-note">${escapeHtml(item.username || '')}</span></td>
+          <td>${escapeHtml(item.email || '-')}</td>
+          <td>${item.isActive ? '<span class="status completed">Active</span>' : '<span class="status cancelled">Inactive</span>'}</td>
+          <td>${escapeHtml(formatDate(item.createdAt))}</td>
+        `;
+        adminRows.appendChild(tr);
+      });
+    }
+
+    async function loadActivity(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+      const response = await GarbigoAuth.authFetch('/api/v1/activities');
+      renderActivity('activityRows', response.data || []);
+    }
+
+    async function viewManagedUser(id){
+      const response = await GarbigoAuth.authFetch(`/api/v1/admin/users/${id}`);
+      const data = response.data;
+      const body = document.getElementById('managedUserBody');
+      document.getElementById('managedUserTitle').textContent = data.user.fullName || data.user.username;
+      document.getElementById('managedUserSubtitle').textContent = `${data.user.role} account · ${data.user.isActive ? 'Active' : 'Inactive'} · Joined ${formatDate(data.user.createdAt)}`;
+
+      const pickupRows = (data.pickups || []).slice(0, 5).map(pickup=>`
+        <div class="activity-card">
+          <strong>${escapeHtml(pickup.wasteDetails || pickup.wasteType || 'Pickup')}</strong>
+          <span class="stat-note">${escapeHtml(formatDate(pickup.scheduledDate))} · ${escapeHtml(pickup.scheduledTimeSlot || '')} · ${escapeHtml(pickup.status)}</span>
+        </div>
+      `).join('') || '<div class="empty">No pickup records.</div>';
+
+      const complaintRows = (data.complaints || []).slice(0, 5).map(complaint=>`
+        <div class="activity-card">
+          <strong>${escapeHtml(complaint.title)}</strong>
+          <span class="stat-note">${escapeHtml(complaint.category)} · ${escapeHtml(complaint.priority)} · ${escapeHtml(complaint.status)}</span>
+        </div>
+      `).join('') || '<div class="empty">No complaint records.</div>';
+
+      body.innerHTML = `
+        <div class="activity-card">
+          <strong>Personal Information</strong>
+          <span class="stat-note">Name: ${escapeHtml(data.personalInfo.fullName || '-')}</span>
+          <span class="stat-note">Username: ${escapeHtml(data.personalInfo.username || '-')}</span>
+          <span class="stat-note">Email: ${escapeHtml(data.personalInfo.email || '-')}</span>
+          <span class="stat-note">Phone: ${escapeHtml(data.personalInfo.phone || '-')}</span>
+          <span class="stat-note">Address: ${escapeHtml(data.personalInfo.address || '-')}</span>
+        </div>
+        <div class="activity-card">
+          <strong>Analytics</strong>
+          <span class="stat-note">Pickups: ${Number(data.analytics?.pickups?.total || 0)} total · ${Number(data.analytics?.pickups?.active || 0)} active · ${Number(data.analytics?.pickups?.completed || 0)} completed</span>
+          <span class="stat-note">CO2e avoided: ${Number(data.analytics?.pickups?.co2SavedKg || 0)} kg</span>
+          <span class="stat-note">Complaints: ${Number(data.analytics?.complaints?.total || 0)} total · ${Number(data.analytics?.complaints?.open || 0)} open</span>
+        </div>
+        <div class="activity-card span-2">
+          <strong>Recent Pickup Records</strong>
+          <div class="grid">${pickupRows}</div>
+        </div>
+        <div class="activity-card span-2">
+          <strong>Complaint Records</strong>
+          <div class="grid">${complaintRows}</div>
+        </div>
+      `;
+      document.getElementById('managedUserModal').hidden = false;
+    }
+
+    async function deleteManagedUser(id){
+      if(!confirm('Deactivate this user or collector account?')) return;
+      await GarbigoAuth.authFetch(`/api/v1/admin/users/${id}`, { method:'DELETE' });
+      showNotice('Account deactivated');
+      loadUsers();
+    }
+
+    async function loadAdminRewards(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+
+      const response = await GarbigoAuth.authFetch('/api/v1/rewards/admin/summary');
+      const data = response.data || {};
+      adminRewardState = {
+        catalog: data.catalog || [],
+        redemptions: data.redemptions || []
+      };
+
+      document.getElementById('rewardCatalogTotal').textContent = Number(data.totals?.catalogItems || 0).toLocaleString();
+      document.getElementById('rewardActiveTotal').textContent = Number(data.totals?.activeCatalogItems || 0).toLocaleString();
+      document.getElementById('rewardPendingTotal').textContent = Number(data.totals?.pending || 0).toLocaleString();
+      document.getElementById('rewardFulfilledTotal').textContent = Number(data.totals?.fulfilled || 0).toLocaleString();
+      document.getElementById('rewardRedeemedPoints').textContent = Number(data.totals?.redeemedPoints || 0).toLocaleString();
+
+      renderAdminRewardRedemptions();
+      renderAdminRewardCatalog();
+    }
+
+    function renderAdminRewardRedemptions(){
+      const rows = document.getElementById('adminRewardRedemptionRows');
+      const redemptions = adminRewardState.redemptions || [];
+      rows.innerHTML = '';
+      document.getElementById('adminRewardRedemptionEmpty').hidden = redemptions.length > 0;
+
+      redemptions.forEach((tx)=>{
+        const user = tx.user || {};
+        const metadata = tx.metadata || {};
+        const status = metadata.status || 'pending';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDate(tx.createdAt))}<br><span class="stat-note">${escapeHtml(new Date(tx.createdAt).toLocaleTimeString())}</span></td>
+          <td>${escapeHtml(user.fullName || user.username || 'User')}<br><span class="stat-note">${escapeHtml(user.email || '')}</span></td>
+          <td>${escapeHtml(metadata.rewardTitle || tx.description || 'Reward')}<br><span class="stat-note">${escapeHtml(metadata.rewardCategory || '')}</span></td>
+          <td>${Number(Math.abs(tx.points || 0)).toLocaleString()} pts</td>
+          <td>${statusBadge(status)}</td>
+          <td>
+            <select onchange="updateRewardRedemption('${tx._id}', this)">
+              ${['pending','processing','fulfilled'].map(item => `<option value="${item}" ${item === status ? 'selected' : ''}>${item}</option>`).join('')}
+            </select>
+            <span class="stat-note">${escapeHtml(metadata.fulfillment || '')}</span>
+          </td>
+        `;
+        rows.appendChild(tr);
+      });
+    }
+
+    function renderAdminRewardCatalog(){
+      const target = document.getElementById('adminRewardCatalogList');
+      const catalog = (adminRewardState.catalog || []).filter((reward) => reward.isActive !== false);
+
+      target.innerHTML = catalog.map((reward)=>`
+        <div class="reward-item ${reward.isActive ? 'available' : 'locked'}">
+          <div class="reward-card-head">
+            <div class="reward-icon">${escapeHtml(rewardIcon(reward.icon))}</div>
+            <span class="reward-category">${escapeHtml(reward.category || '-')}</span>
+          </div>
+          <div class="reward-copy">
+            <strong>${escapeHtml(reward.title)}</strong>
+            <span class="stat-note">${escapeHtml(reward.description)}</span>
+          </div>
+          <div class="reward-fulfillment">${escapeHtml(reward.fulfillment)}</div>
+          <div class="reward-action">
+            <div>
+              <span class="stat-note">${reward.isActive ? 'Active' : 'Archived'} · ${escapeHtml(reward.id)}</span>
+              <strong class="reward-cost">${Number(reward.points || 0).toLocaleString()} pts</strong>
+            </div>
+            <div class="actions">
+              <button class="btn secondary" type="button" onclick="editRewardCatalog('${reward._id}')">Edit</button>
+              <button class="btn danger" type="button" onclick="deleteRewardCatalog('${reward._id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('') || '<div class="empty">No reward catalog items found.</div>';
+    }
+
+    function rewardIcon(icon){
+      const icons = { badge:'✓', seedling:'♣', leaf:'◇', bag:'▣', utensils:'⌂', route:'↗', graduation:'□', gift:'✦', star:'★' };
+      return icons[icon] || '★';
+    }
+
+    function resetRewardCatalogForm(){
+      document.getElementById('rewardCatalogForm').reset();
+      document.getElementById('rewardCatalogRecordId').value = '';
+      document.getElementById('rewardCatalogRewardId').readOnly = false;
+      document.getElementById('rewardCatalogActive').checked = true;
+      document.getElementById('rewardCatalogFormTitle').textContent = 'Add Reward';
+      document.getElementById('rewardCatalogSubmit').textContent = 'Save Reward';
+    }
+
+    function editRewardCatalog(id){
+      const reward = (adminRewardState.catalog || []).find((item) => item._id === id);
+      if(!reward) return;
+      document.getElementById('rewardCatalogRecordId').value = reward._id;
+      document.getElementById('rewardCatalogRewardId').value = reward.id || reward.rewardId || '';
+      document.getElementById('rewardCatalogRewardId').readOnly = true;
+      document.getElementById('rewardCatalogTitle').value = reward.title || '';
+      document.getElementById('rewardCatalogCategory').value = reward.category || '';
+      document.getElementById('rewardCatalogPoints').value = reward.points || 1;
+      document.getElementById('rewardCatalogIcon').value = reward.icon || 'gift';
+      document.getElementById('rewardCatalogSortOrder').value = reward.sortOrder || 0;
+      document.getElementById('rewardCatalogDescription').value = reward.description || '';
+      document.getElementById('rewardCatalogFulfillment').value = reward.fulfillment || '';
+      document.getElementById('rewardCatalogActive').checked = Boolean(reward.isActive);
+      document.getElementById('rewardCatalogFormTitle').textContent = 'Edit Reward';
+      document.getElementById('rewardCatalogSubmit').textContent = 'Update Reward';
+      document.getElementById('rewardCatalogForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function saveRewardCatalog(event){
+      event.preventDefault();
+      const submit = document.getElementById('rewardCatalogSubmit');
+      const id = document.getElementById('rewardCatalogRecordId').value;
+      const payload = {
+        rewardId: document.getElementById('rewardCatalogRewardId').value.trim(),
+        title: document.getElementById('rewardCatalogTitle').value.trim(),
+        category: document.getElementById('rewardCatalogCategory').value.trim(),
+        points: Number(document.getElementById('rewardCatalogPoints').value),
+        icon: document.getElementById('rewardCatalogIcon').value.trim() || 'gift',
+        sortOrder: Number(document.getElementById('rewardCatalogSortOrder').value || 0),
+        description: document.getElementById('rewardCatalogDescription').value.trim(),
+        fulfillment: document.getElementById('rewardCatalogFulfillment').value.trim(),
+        isActive: document.getElementById('rewardCatalogActive').checked
+      };
+
+      submit.disabled = true;
+      try {
+        await GarbigoAuth.authFetch(id ? `/api/v1/rewards/admin/catalog/${id}` : '/api/v1/rewards/admin/catalog', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type':'application/json' },
+          body: JSON.stringify(payload)
+        });
+        showNotice(id ? 'Reward updated' : 'Reward added');
+        resetRewardCatalogForm();
+        loadAdminRewards();
+      } catch (error) {
+        showNotice(error.message || 'Reward catalog save failed');
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    async function deleteRewardCatalog(id){
+      if(!confirm('Archive this reward catalog item and hide it from users?')) return;
+      try {
+        const response = await GarbigoAuth.authFetch(`/api/v1/rewards/admin/catalog/${id}`, { method:'DELETE' });
+        showNotice(response.message || 'Reward removed');
+        resetRewardCatalogForm();
+        loadAdminRewards();
+      } catch (error) {
+        showNotice(error.message || 'Reward delete failed');
+      }
+    }
+
+    async function updateRewardRedemption(id, select){
+      const status = select.value;
+      select.disabled = true;
+      try {
+        await GarbigoAuth.authFetch(`/api/v1/rewards/admin/redemptions/${id}`, {
+          method:'PATCH',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ status })
+        });
+        showNotice('Redemption status updated');
+        loadAdminRewards();
+      } catch (error) {
+        showNotice(error.message || 'Status update failed');
+      } finally {
+        select.disabled = false;
+      }
+    }
+
+    function complaintAssigneeSelect(complaint){
+      const selectedId = complaint.assignedTo?._id || '';
+      return `<select onchange="assignComplaint('${complaint._id}', this)">
+        <option value="">Assign staff</option>
+        ${collectors.map(c=>`<option value="${escapeHtml(c._id)}" ${c._id===selectedId?'selected':''}>${escapeHtml(c.fullName || c.username)}</option>`).join('')}
+      </select>`;
+    }
+
+    async function assignComplaint(id, select){
+      if(!select.value) return;
+      await GarbigoAuth.authFetch(`/api/v1/complaints/${id}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ assignedTo: select.value })
+      });
+      showNotice('Complaint assigned');
+      loadComplaints();
+    }
+
+    async function setComplaintStatus(id, status){
+      await GarbigoAuth.authFetch(`/api/v1/complaints/${id}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status, resolutionNotes:`Admin marked ${status}` })
+      });
+      showNotice(`Complaint marked ${status}`);
+      loadComplaints();
+    }
+
+    async function loadComplaints(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+      if(!collectors.length){
+        const overview = await GarbigoAuth.authFetch('/api/v1/admin/overview');
+        collectors = overview.data?.activeCollectors || [];
+      }
+      const response = await GarbigoAuth.authFetch('/api/v1/complaints');
+      const complaints = response.data || [];
+      const rows = document.getElementById('adminComplaintRows');
+      rows.innerHTML = '';
+      document.getElementById('adminComplaintEmpty').hidden = complaints.length > 0;
+
+      complaints.forEach((complaint)=>{
+        const reporter = complaint.reporter || {};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(complaint.title)}<br><span class="stat-note">${escapeHtml(complaint.category)} · ${escapeHtml(complaint.description)}</span></td>
+          <td>${escapeHtml(reporter.fullName || reporter.username || '-')}<br><span class="stat-note">${escapeHtml(reporter.email || '')}</span></td>
+          <td><span class="status ${escapeHtml(complaint.priority)}">${escapeHtml(complaint.priority)}</span></td>
+          <td>${escapeHtml(formatDate(complaint.slaDueAt))}</td>
+          <td>${statusBadge(complaint.status)}</td>
+          <td>${complaintAssigneeSelect(complaint)}</td>
+          <td><div class="actions">
+            ${complaint.status === 'open' || complaint.status === 'assigned' ? `<button class="btn secondary" onclick="setComplaintStatus('${complaint._id}','started')">Start</button>` : ''}
+            ${!['in-progress','completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn secondary" onclick="setComplaintStatus('${complaint._id}','in-progress')">In Progress</button>` : ''}
+            ${!['completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn" onclick="setComplaintStatus('${complaint._id}','completed')">Complete</button>` : ''}
+            ${complaint.status !== 'rejected' && complaint.status !== 'completed' && complaint.status !== 'resolved' ? `<button class="btn danger" onclick="setComplaintStatus('${complaint._id}','rejected')">Reject</button>` : ''}
+          </div></td>
+        `;
+        rows.appendChild(tr);
+      });
+    }
+
+    async function loadProfile(){
+      const admin = await GarbigoAuth.verifySession({ roles:['admin'] });
+      if(!admin) return;
+      currentAdmin = admin;
+      document.getElementById('headerAvatar').src = admin.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileAvatar').src = admin.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileFullName').value = admin.fullName || '';
+      document.getElementById('profilePhone').value = admin.phone || '';
+      document.getElementById('profileUsername').value = admin.username || '';
+      document.getElementById('profileEmail').value = admin.email || '';
+      document.getElementById('profileAddress').value = admin.address || '';
+    }
+
+    async function loadNotifications(){
+      const response = await GarbigoAuth.authFetch('/api/v1/notifications');
+      const notifications = response.data || [];
+      document.getElementById('notificationDot').hidden = !notifications.some(n=>!n.readAt);
+      const list = document.getElementById('notificationList');
+      list.innerHTML = '';
+      if(!notifications.length){
+        list.innerHTML = '<div class="empty">No notifications yet.</div>';
+        return;
+      }
+      notifications.forEach((notification)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(notification.title)}</strong><span class="stat-note">${escapeHtml(notification.message)}</span><span class="stat-note">${escapeHtml(new Date(notification.createdAt).toLocaleString())}${notification.readAt ? '' : ' · unread'}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function markNotificationsRead(){
+      await GarbigoAuth.authFetch('/api/v1/notifications/read-all', { method:'PATCH' });
+      showNotice('Notifications marked read');
+      loadNotifications();
+    }
+
+    async function saveProfile(event){
+      event.preventDefault();
+      const submit = event.target.querySelector('button[type="submit"]');
+      const formData = buildProfileFormData();
+      submit.disabled = true;
+      try {
+        const response = await GarbigoAuth.authFetch('/api/v1/users/me', {
+          method: 'PUT',
+          body: formData
+        });
+        currentAdmin = response.data;
+        localStorage.setItem('user', JSON.stringify(currentAdmin));
+        document.getElementById('avatarFile').value = '';
+        showNotice('Profile updated');
+        loadProfile();
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    function buildProfileFormData(){
+      const formData = new FormData();
+      formData.append('fullName', document.getElementById('profileFullName').value.trim());
+      formData.append('phone', document.getElementById('profilePhone').value.trim());
+      formData.append('address', document.getElementById('profileAddress').value.trim());
+      const file = document.getElementById('avatarFile').files[0];
+      if(file) formData.append('avatar', file);
+      return formData;
+    }
+
+    function previewAvatar(event){
+      const file = event.target.files?.[0];
+      if(!file) return;
+      if(!file.type.startsWith('image/')){
+        showNotice('Please select an image file');
+        event.target.value = '';
+        return;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      document.getElementById('profileAvatar').src = previewUrl;
+      document.getElementById('headerAvatar').src = previewUrl;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[data-section-link]').forEach((link)=>{
+        link.addEventListener('click', (event)=>{
+          event.preventDefault();
+          showSection(link.dataset.sectionLink);
+        });
+      });
+      loadProfile();
+      loadNotifications();
+      showSection(sectionFromHash(), { skipHash: true });
+    });
+
+    window.addEventListener('hashchange', () => showSection(sectionFromHash(), { skipHash: true }));
+  </script>
+</body>
+</html>

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pickup History - GARBIGO</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles/styles.css">
+    
+    <style>
+        .history-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            padding: 20px 0;
+        }
+        
+        .history-header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin: 0 auto 15px;
+            color: white;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .recyclable-stat { background: linear-gradient(45deg, #27ae60, #2ecc71); }
+        .organic-stat { background: linear-gradient(45deg, #f39c12, #e67e22); }
+        .electronic-stat { background: linear-gradient(45deg, #3498db, #2980b9); }
+        .hazardous-stat { background: linear-gradient(45deg, #e74c3c, #c0392b); }
+        
+        .filter-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .history-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .pickup-item {
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .pickup-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+        
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-completed { background: #d4edda; color: #155724; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d1ecf1; color: #0c5460; }
+        .status-scheduled { background: #e2e3ff; color: #30336b; }
+        .status-in-progress { background: #cce5ff; color: #004085; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+        .status-missed { background: #f8d7da; color: #721c24; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        
+        .waste-type-badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .type-recyclable { background: #e8f5e8; color: #2e7d32; }
+        .type-organic { background: #fff3e0; color: #ef6c00; }
+        .type-electronic { background: #e3f2fd; color: #1565c0; }
+        .type-hazardous { background: #ffebee; color: #c62828; }
+        .type-mixed,
+        .type-general { background: #f1f3f5; color: #495057; }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-left: 50px;
+            margin-bottom: 30px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: -30px;
+            width: 2px;
+            background: #e9ecef;
+        }
+        
+        .timeline-item:last-child::before {
+            bottom: 0;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            left: 10px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3498db;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .impact-card {
+            background: linear-gradient(45deg, #00b894, #00cec9);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .impact-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body data-auth-required="true" data-roles="user">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-green">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                GARBIGO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/smart-request">Smart Request</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/rewards-program">Rewards</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/pickup-history">History</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/login">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="history-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="history-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="mb-3">
+                            <i class="fas fa-history text-primary me-2"></i>
+                            Pickup History & Analytics
+                        </h1>
+                        <p class="lead mb-0">Track your waste collection journey, monitor environmental impact, and celebrate your contribution to sustainability.</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <button class="btn btn-primary" onclick="exportHistory()">
+                            <i class="fas fa-download me-2"></i>Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon recyclable-stat">
+                        <i class="fas fa-recycle"></i>
+                    </div>
+                    <div class="stat-number" id="recyclableCount">0</div>
+                    <div class="text-muted">Recyclable Pickups</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon organic-stat">
+                        <i class="fas fa-leaf"></i>
+                    </div>
+                    <div class="stat-number" id="organicCount">0</div>
+                    <div class="text-muted">Organic Waste</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon electronic-stat">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <div class="stat-number" id="electronicCount">0</div>
+                    <div class="text-muted">E-waste Items</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon hazardous-stat">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-number" id="hazardousCount">0</div>
+                    <div class="text-muted">Hazardous Items</div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <!-- Filters -->
+                    <div class="filter-section">
+                        <div class="row align-items-center">
+                            <div class="col-md-3">
+                                <label class="form-label">Filter by Type:</label>
+                                <select class="form-select" id="typeFilter" onchange="filterHistory()">
+                                    <option value="">All Types</option>
+                                    <option value="recyclable">Recyclable</option>
+                                    <option value="organic">Organic</option>
+                                    <option value="electronic">Electronic</option>
+                                    <option value="hazardous">Hazardous</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Filter by Status:</label>
+                                <select class="form-select" id="statusFilter" onchange="filterHistory()">
+                                    <option value="">All Status</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="scheduled">Scheduled</option>
+                                    <option value="in-progress">In Progress</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="missed">Missed</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Date Range:</label>
+                                <select class="form-select" id="dateFilter" onchange="filterHistory()">
+                                    <option value="">All Time</option>
+                                    <option value="week">Last Week</option>
+                                    <option value="month">Last Month</option>
+                                    <option value="quarter">Last 3 Months</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-outline-primary w-100" onclick="resetFilters()">
+                                    <i class="fas fa-undo me-2"></i>Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- History List -->
+                    <div class="history-section">
+                        <h4 class="mb-4">
+                            <i class="fas fa-list text-primary me-2"></i>
+                            Recent Pickups
+                        </h4>
+                        
+                        <div id="historyList">
+                            <!-- Pickup items will be populated here -->
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button class="btn btn-outline-primary" onclick="loadMore()">
+                                <i class="fas fa-plus me-2"></i>Load More
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <!-- Environmental Impact -->
+                    <div class="impact-card">
+                        <h5>Environmental Impact</h5>
+                        <div class="impact-number" id="impactValue">0kg</div>
+                        <p class="mb-2">CO2e Avoided</p>
+                        <small id="impactNote">Based on completed pickup type and weight</small>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="chart-container">
+                        <h5 class="mb-3">
+                            <i class="fas fa-chart-pie text-primary me-2"></i>
+                            Waste Type Distribution
+                        </h5>
+                        <canvas id="wasteChart" width="300" height="300"></canvas>
+                    </div>
+
+                    <!-- Activity Timeline -->
+                    <div class="chart-container">
+                        <h5 class="mb-3">
+                            <i class="fas fa-clock text-primary me-2"></i>
+                            Recent Activity
+                        </h5>
+                        
+                        <div id="activityTimeline"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="pickupModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Pickup Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Details will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/scripts/auth.js"></script>
+    <script src="/scripts/carbon-impact.js"></script>
+
+    <script>
+        let pickupHistory = [];
+        let filteredHistory = [];
+        let wasteChart;
+
+        const TYPE_LABELS = {
+            recyclable: 'Recyclable',
+            organic: 'Organic',
+            electronic: 'Electronic',
+            hazardous: 'Hazardous',
+            mixed: 'Mixed',
+            general: 'General'
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPickupHistory();
+        });
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatDate(dateValue) {
+            if (!dateValue) return 'Not scheduled';
+            return new Date(dateValue).toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function formatTimeSlot(slot) {
+            return String(slot || 'pending').replace('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+        }
+
+        function inferWasteType(pickup) {
+            const explicit = pickup.wasteType;
+            if (explicit && TYPE_LABELS[explicit]) return explicit;
+
+            const details = String(pickup.wasteDetails || '').toLowerCase();
+            if (details.includes('organic')) return 'organic';
+            if (details.includes('electronic') || details.includes('e-waste')) return 'electronic';
+            if (details.includes('hazard')) return 'hazardous';
+            if (details.includes('recycl')) return 'recyclable';
+            return 'general';
+        }
+
+        function getAddress(pickup) {
+            const address = pickup.pickupLocation?.address || {};
+            return [address.street, address.city, address.state, address.zipCode].filter(Boolean).join(', ') || 'Address not available';
+        }
+
+        function mapPickup(pickup) {
+            const weight = window.GarbigoCarbon.getPickupWeightKg(pickup);
+            const status = pickup.status || 'pending';
+            const type = inferWasteType(pickup);
+
+            return {
+                id: pickup._id,
+                shortId: pickup._id ? pickup._id.slice(-6).toUpperCase() : 'NEW',
+                date: formatDate(pickup.scheduledDate),
+                dateValue: pickup.scheduledDate,
+                time: formatTimeSlot(pickup.scheduledTimeSlot),
+                type,
+                typeLabel: TYPE_LABELS[type] || formatTimeSlot(type),
+                weight,
+                weightLabel: weight ? `${weight} kg` : formatTimeSlot(pickup.estimatedSize || 'size pending'),
+                status,
+                statusLabel: formatTimeSlot(status),
+                collector: pickup.assignedDriver?.fullName || pickup.assignedDriver?.username || 'Unassigned',
+                points: status === 'completed' ? Number(pickup.pointsToRedeem || 0) : 0,
+                location: getAddress(pickup),
+                details: pickup.wasteDetails || 'General pickup',
+                createdAt: pickup.createdAt
+            };
+        }
+
+        async function loadPickupHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '<div class="text-muted py-4">Loading your pickup records...</div>';
+
+            try {
+                await GarbigoAuth.verifySession({ roles: ['user'] });
+                const response = await GarbigoAuth.authFetch('/api/v1/pickups');
+                pickupHistory = (response.data || []).map(mapPickup);
+                filteredHistory = [...pickupHistory];
+                renderHistory();
+                renderStats();
+                renderTimeline();
+                renderChart();
+            } catch (error) {
+                historyList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message || 'Unable to load pickup history')}</div>`;
+            }
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+
+            if (!filteredHistory.length) {
+                historyList.innerHTML = `
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-inbox fa-2x mb-3"></i>
+                        <p class="mb-3">No pickup records match the selected filters.</p>
+                        <a class="btn btn-primary" href="/smart-request">Create Pickup Request</a>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredHistory.forEach((pickup) => {
+                const item = document.createElement('div');
+                item.className = 'pickup-item';
+                item.innerHTML = `
+                    <div class="row align-items-center g-3">
+                        <div class="col-md-3">
+                            <h6 class="mb-1">Pickup #${escapeHtml(pickup.shortId)}</h6>
+                            <small class="text-muted">${escapeHtml(pickup.date)} at ${escapeHtml(pickup.time)}</small>
+                        </div>
+                        <div class="col-md-2">
+                            <span class="waste-type-badge type-${escapeHtml(pickup.type)}">${escapeHtml(pickup.typeLabel)}</span>
+                        </div>
+                        <div class="col-md-2">
+                            <strong>${escapeHtml(pickup.weightLabel)}</strong>
+                        </div>
+                        <div class="col-md-2">
+                            <span class="status-badge status-${escapeHtml(pickup.status)}">${escapeHtml(pickup.statusLabel)}</span>
+                        </div>
+                        <div class="col-md-2">
+                            ${pickup.points > 0 ? `<span class="text-success">+${pickup.points} pts</span>` : '<span class="text-muted">In progress</span>'}
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-sm btn-outline-primary" type="button" data-pickup-id="${escapeHtml(pickup.id)}" aria-label="View pickup details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                item.querySelector('button').addEventListener('click', () => showDetails(pickup.id));
+                historyList.appendChild(item);
+            });
+        }
+
+        function filterHistory() {
+            const typeFilter = document.getElementById('typeFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            const now = Date.now();
+
+            filteredHistory = pickupHistory.filter((pickup) => {
+                if (typeFilter && pickup.type !== typeFilter) return false;
+                if (statusFilter && pickup.status !== statusFilter) return false;
+                if (!dateFilter || !pickup.dateValue) return true;
+
+                const pickupTime = new Date(pickup.dateValue).getTime();
+                const days = dateFilter === 'week' ? 7 : dateFilter === 'month' ? 30 : 90;
+                return now - pickupTime <= days * 24 * 60 * 60 * 1000;
+            });
+
+            renderHistory();
+        }
+
+        function resetFilters() {
+            document.getElementById('typeFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('dateFilter').value = '';
+            filteredHistory = [...pickupHistory];
+            renderHistory();
+        }
+
+        function showDetails(pickupId) {
+            const pickup = pickupHistory.find((item) => item.id === pickupId);
+            if (!pickup) return;
+
+            const modal = new bootstrap.Modal(document.getElementById('pickupModal'));
+            const modalBody = document.getElementById('modalBody');
+            const impact = window.GarbigoCarbon.calculatePickupCarbonSavingsKg(pickup);
+            const impactText = pickup.status === 'completed'
+                ? `~${impact.toFixed(1)} kg CO2e avoided`
+                : 'Pending completion';
+
+            modalBody.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Pickup Information</h6>
+                        <p><strong>ID:</strong> #${escapeHtml(pickup.shortId)}</p>
+                        <p><strong>Date:</strong> ${escapeHtml(pickup.date)}</p>
+                        <p><strong>Time:</strong> ${escapeHtml(pickup.time)}</p>
+                        <p><strong>Type:</strong> ${escapeHtml(pickup.typeLabel)}</p>
+                        <p><strong>Weight/Size:</strong> ${escapeHtml(pickup.weightLabel)}</p>
+                        <p><strong>Location:</strong> ${escapeHtml(pickup.location)}</p>
+                        <p><strong>Details:</strong> ${escapeHtml(pickup.details)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Collection Details</h6>
+                        <p><strong>Status:</strong> <span class="status-badge status-${escapeHtml(pickup.status)}">${escapeHtml(pickup.statusLabel)}</span></p>
+                        <p><strong>Collector:</strong> ${escapeHtml(pickup.collector)}</p>
+                        <p><strong>Points Earned:</strong> ${pickup.points > 0 ? `+${pickup.points}` : 'Pending completion'}</p>
+                        <p><strong>Environmental Impact:</strong> ${escapeHtml(impactText)}</p>
+                    </div>
+                </div>
+            `;
+
+            modal.show();
+        }
+
+        function renderStats() {
+            const counts = pickupHistory.reduce((acc, pickup) => {
+                acc[pickup.type] = (acc[pickup.type] || 0) + 1;
+                return acc;
+            }, {});
+
+            document.getElementById('recyclableCount').textContent = counts.recyclable || 0;
+            document.getElementById('organicCount').textContent = counts.organic || 0;
+            document.getElementById('electronicCount').textContent = counts.electronic || 0;
+            document.getElementById('hazardousCount').textContent = counts.hazardous || 0;
+
+            const impact = window.GarbigoCarbon.summarizePickups(pickupHistory);
+            document.getElementById('impactValue').textContent = window.GarbigoCarbon.formatKg(impact.co2SavedKg);
+            document.getElementById('impactNote').textContent = impact.completedWeightKg
+                ? `Estimated from ${impact.completedWeightKg.toFixed(1)} kg completed waste by type`
+                : 'Impact appears after completed pickups';
+        }
+
+        function renderTimeline() {
+            const timeline = document.getElementById('activityTimeline');
+            const recent = pickupHistory.slice(0, 3);
+
+            if (!recent.length) {
+                timeline.innerHTML = '<p class="text-muted mb-0">No recent pickup activity yet.</p>';
+                return;
+            }
+
+            timeline.innerHTML = recent.map((pickup) => `
+                <div class="timeline-item">
+                    <div class="timeline-marker"></div>
+                    <div>
+                        <strong>${escapeHtml(pickup.statusLabel)} Pickup</strong>
+                        <br><small class="text-muted">${escapeHtml(pickup.date)}</small>
+                        <div class="mt-1">
+                            <span class="waste-type-badge type-${escapeHtml(pickup.type)}">${escapeHtml(pickup.typeLabel)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            const labels = ['Recyclable', 'Organic', 'Electronic', 'Hazardous'];
+            const values = ['recyclable', 'organic', 'electronic', 'hazardous'].map(
+                (type) => pickupHistory.filter((pickup) => pickup.type === type).length
+            );
+
+            if (wasteChart) wasteChart.destroy();
+
+            wasteChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: values.some(Boolean) ? labels : ['No pickups'],
+                    datasets: [{
+                        data: values.some(Boolean) ? values : [1],
+                        backgroundColor: values.some(Boolean)
+                            ? ['#27ae60', '#f39c12', '#3498db', '#e74c3c']
+                            : ['#dee2e6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportHistory() {
+            const headers = ['Pickup ID', 'Date', 'Time', 'Type', 'Status', 'Collector', 'Weight/Size', 'Location'];
+            const rows = filteredHistory.map((pickup) => [
+                pickup.shortId,
+                pickup.date,
+                pickup.time,
+                pickup.typeLabel,
+                pickup.statusLabel,
+                pickup.collector,
+                pickup.weightLabel,
+                pickup.location
+            ]);
+            const csv = [headers, ...rows]
+                .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'garbigo-pickup-history.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function loadMore() {
+            const button = document.querySelector('.history-section .btn-outline-primary');
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Latest records loaded';
+            }
+        }
+    </script>
+</body>
+</html>

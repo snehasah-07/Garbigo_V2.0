@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile - GARBIGO</title>
+  <link rel="stylesheet" href="/styles/styles.css" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    .header-banner { background: linear-gradient(135deg, var(--primary-green), var(--dark-green)); padding: 90px 0 60px; color:#fff; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+    .header-inner { max-width:1100px; margin:0 auto; padding: 0 24px; display:flex; align-items:center; gap:14px; }
+    .header-icon { width:48px; height:48px; border-radius:12px; display:grid; place-items:center; background: rgba(255,255,255,0.2); }
+    .profile-wrapper { max-width: 1100px; margin: -40px auto 60px; background:#fff; border-radius:16px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+    .profile-grid { display:grid; grid-template-columns: 280px 1fr; gap:24px; }
+  .avatar-box { text-align:center; position:relative; }
+  .avatar-img-wrap { position: relative; display: inline-block; }
+    .avatar-box img { width: 180px; height: 180px; border-radius: 999px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,.15); border:4px solid #fff; }
+  .avatar-overlay { position:absolute; left:50%; transform:translateX(-50%); bottom:10px; background:#000a; color:#fff; padding:6px 10px; border-radius:999px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer; z-index:2; }
+    .muted { color:#6b7280; font-size: 0.9rem; }
+  .info-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; justify-content:center; }
+    .chip { background:#f1f5f9; border:1px solid #e2e8f0; padding:6px 10px; border-radius:999px; font-weight:600; }
+    .profile-form .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .profile-form label { display:block; font-weight:600; margin-bottom:6px; }
+    .profile-form input { width:100%; padding:12px 14px; border:2px solid #e5e7eb; border-radius:12px; transition: border .2s ease, box-shadow .2s ease; }
+    .profile-form input:focus { outline:none; border-color: var(--primary-green); box-shadow: 0 0 0 3px rgba(34,197,94,0.15); }
+    .profile-actions { display:flex; gap:10px; margin-top:16px; flex-wrap: wrap; }
+    .divider { height:1px; background:#e5e7eb; margin: 16px 0; }
+    .toast { position:fixed; top:18px; right:18px; background:#111827; color:#fff; padding:10px 14px; border-radius:10px; z-index:9999; box-shadow:0 10px 24px rgba(0,0,0,.25); font-weight:600; }
+    @media (max-width: 900px){ .profile-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script>
+    async function authFetch(url, opts={}){
+      const token = localStorage.getItem('accessToken');
+      const isFormData = opts.body instanceof FormData;
+      const headers = Object.assign(isFormData ? {} : {'Content-Type':'application/json'}, opts.headers||{});
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(()=>({}));
+      if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+      return data;
+    }
+    function showToast(msg){
+      const t = document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t);
+      setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(-6px)'; }, 1800);
+      setTimeout(()=> t.remove(), 2400);
+    }
+    function setBtnLoading(btn, loading, label){ if(!btn) return; btn.disabled = !!loading; btn.innerHTML = loading ? `<i class="fas fa-spinner fa-spin me-1"></i>${label||'Please wait'}` : label; }
+    async function refreshLocalUser(){
+      try{ const latest = await authFetch('/api/v1/users/me'); localStorage.setItem('user', JSON.stringify(latest.data)); }
+      catch(e){ /* ignore */ }
+    }
+    async function loadProfile(){
+      try{
+        const data = await authFetch('/api/v1/users/me');
+        const u = data.data;
+        const img = document.getElementById('avatarImg');
+  img.src = (u?.avatar?.url) || '/assets/default-profile.svg';
+        document.getElementById('fullName').value = u.fullName || '';
+        document.getElementById('phone').value = u.phone || '';
+        document.getElementById('address').value = u.address || '';
+        document.getElementById('emailReadonly').value = u.email || '';
+        document.getElementById('usernameReadonly').value = u.username || '';
+        document.getElementById('headerName').textContent = u.fullName || u.username || 'My Profile';
+        document.getElementById('chipEmail').textContent = u.email || '';
+        document.getElementById('chipUser').textContent = '@' + (u.username || '');
+      }catch(e){ alert('Failed to load profile: '+e.message); }
+    }
+    async function saveProfile(e){
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      const body = new FormData();
+      body.append('fullName', document.getElementById('fullName').value.trim());
+      body.append('phone', document.getElementById('phone').value.trim());
+      body.append('address', document.getElementById('address').value.trim());
+      const avatarFile = document.getElementById('avatarFile').files[0];
+      if (avatarFile) body.append('avatar', avatarFile);
+      try{
+        setBtnLoading(btn, true, 'Saving...');
+        await authFetch('/api/v1/users/me', { method:'PUT', body });
+        document.getElementById('avatarFile').value = '';
+        await refreshLocalUser();
+        await loadProfile();
+        showToast('Profile updated');
+      }catch(e){ showToast('Update failed: '+e.message); }
+      finally{ setBtnLoading(btn, false, 'Save Changes'); }
+    }
+    function previewAvatar(event){
+      const fileInput = event.target;
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Only image files are allowed');
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Max file size is 2MB');
+        fileInput.value = '';
+        return;
+      }
+      document.getElementById('avatarImg').src = URL.createObjectURL(file);
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      window.GarbigoAuth.verifySession({ roles: ['user', 'collector', 'admin'] }).then((user) => {
+        if (user) loadProfile();
+      });
+    });
+  </script>
+</head>
+<body data-auth-required="true" data-roles="user,collector,admin">
+  <header class="header">
+    <nav class="nav">
+      <a class="logo" href="/" aria-label="GARBIGO home">GARBIGO</a>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/profile" class="active">My Profile</a></li>
+      </ul>
+      <div class="nav-buttons"></div>
+    </nav>
+  </header>
+
+  <section class="header-banner">
+    <div class="header-inner">
+      <div class="header-icon"><i class="fas fa-user"></i></div>
+      <div>
+        <h2 id="headerName" style="margin:0;">My Profile</h2>
+        <div class="muted">Manage your account details and profile photo</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="profile-wrapper">
+    <div class="profile-grid">
+      <div class="avatar-box">
+        <div class="avatar-img-wrap">
+          <img id="avatarImg" src="/assets/default-profile.svg" alt="Avatar" onerror="this.onerror=null;this.src='/assets/default-profile.svg'" />
+          <div class="avatar-overlay" onclick="document.getElementById('avatarFile').click()">
+            <i class="fas fa-camera"></i> Change Photo
+          </div>
+        </div>
+        <div class="info-chips">
+          <span id="chipEmail" class="chip"></span>
+          <span id="chipUser" class="chip"></span>
+        </div>
+        <div class="muted" style="margin-top:10px;">Max 2MB • JPG/PNG</div>
+        <input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="previewAvatar(event)" />
+      </div>
+      <form class="profile-form" onsubmit="saveProfile(event)">
+        <div class="row">
+          <div>
+            <label>Full Name</label>
+            <input id="fullName" type="text" placeholder="Your name"/>
+          </div>
+          <div>
+            <label>Phone</label>
+            <input id="phone" type="text" inputmode="tel" placeholder="98xxxxxxxx"/>
+          </div>
+          <div>
+            <label>Address</label>
+            <input id="address" type="text" placeholder="City, Area"/>
+          </div>
+          <div>
+            <label>Email</label>
+            <input id="emailReadonly" type="email" readonly/>
+          </div>
+          <div>
+            <label>Username</label>
+            <input id="usernameReadonly" type="text" readonly/>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="profile-actions">
+          <button id="saveBtn" class="btn btn-primary" type="submit">Save Changes</button>
+          <a class="btn btn-outline" href="/dashboard">Go to Dashboard</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="/scripts/auth.js"></script>
+</body>
+</html>

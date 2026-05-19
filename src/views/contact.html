@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us — GARBIGO</title>
+  <link rel="stylesheet" href="/styles/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <nav class="nav">
+      <a class="logo" href="/" aria-label="GARBIGO home">GARBIGO</a>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/login" id="navAuthLink">Login</a></li>
+      </ul>
+      <div class="nav-buttons"></div>
+    </nav>
+  </header>
+
+  <main style="padding-top: 100px;">
+    <section class="features" style="padding-top: 40px;">
+      <div class="features-container">
+        <h1 class="section-title">Contact Us</h1>
+        <p style="max-width: 800px; margin: 10px auto 30px; color: var(--text-gray); text-align: center;">
+          Have questions, feedback, or partnership ideas? We’d love to hear from you.
+        </p>
+        <div class="welcome-card" style="max-width: 800px; margin: 0 auto;">
+          <form id="contactForm" class="form-grid">
+            <div class="form-group">
+              <label for="name">Your Name</label>
+              <input type="text" id="name" class="form-input" placeholder="Jane Doe" required />
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" class="form-input" placeholder="jane@example.com" required />
+            </div>
+            <div class="form-group">
+              <label for="message">Message</label>
+              <textarea id="message" class="form-input" rows="5" placeholder="How can we help?" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: fit-content;">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>&copy; 2025 GARBIGO. All rights reserved.</p>
+    </div>
+  </footer>
+  <script src="/scripts/auth.js"></script>
+  <script>
+    document.getElementById('contactForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      alert('Thanks! We\'ll get back to you soon.');
+      this.reset();
+    });
+  </script>
+</body>
+</html>

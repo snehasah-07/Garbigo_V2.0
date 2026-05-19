@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Pickup - GARBIGO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h3 {
+            color: #2c5530;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            background: #fafafa;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            background: white;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        @media (max-width: 500px) {
+            .form-container {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body data-auth-required="true" data-roles="user">
+    <form id="pickupForm" class="form-container">
+        <h3>📋 Personal Information</h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="fullName">Full Name *</label>
+                <input type="text" id="fullName" name="fullName" required>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone Number *</label>
+                <input type="tel" id="phone" name="phone" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email">
+            </div>
+            <div class="form-group">
+                <label for="location">Location *</label>
+                <input type="text" id="location" name="location" placeholder="Enter your location" required>
+            </div>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn" id="proceedBtn">Proceed</button>
+        </div>
+    </form>
+
+    <script>
+        // Prefill and simplify when logged in
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const userStr = localStorage.getItem('user');
+                const token = localStorage.getItem('accessToken');
+                const isAuthed = !!userStr && !!token;
+                const nameInput = document.getElementById('fullName');
+                const emailInput = document.getElementById('email');
+                const phoneInput = document.getElementById('phone');
+                const locationInput = document.getElementById('location');
+                const heading = document.querySelector('h3');
+
+                // Prefill from last saved request
+                const last = localStorage.getItem('pickupRequest');
+                if (last) {
+                    try {
+                        const prev = JSON.parse(last);
+                        if (prev.phone && phoneInput) phoneInput.value = prev.phone;
+                        if (prev.location && locationInput) locationInput.value = prev.location;
+                    } catch {}
+                }
+
+                if (isAuthed) {
+                    const user = JSON.parse(userStr);
+                    if (nameInput) {
+                        nameInput.value = user?.fullName || user?.username || '';
+                        nameInput.required = false;
+                        // Hide the name field; we will use account info
+                        const grp = nameInput.closest('.form-group');
+                        if (grp) grp.style.display = 'none';
+                    }
+                    if (emailInput) {
+                        emailInput.value = user?.email || '';
+                        // Hide email field; we will use account info
+                        const grp = emailInput.closest('.form-group');
+                        if (grp) grp.style.display = 'none';
+                    }
+                    if (heading) heading.textContent = '📋 Contact Information';
+                }
+            } catch (e) {
+                console.warn('Prefill error:', e);
+            }
+        });
+
+        document.getElementById('pickupForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const userStr = localStorage.getItem('user');
+            const token = localStorage.getItem('accessToken');
+            const isAuthed = !!userStr && !!token;
+
+            const nameEl = document.getElementById('fullName');
+            const phoneEl = document.getElementById('phone');
+            const emailEl = document.getElementById('email');
+            const locationEl = document.getElementById('location');
+
+            const user = isAuthed ? JSON.parse(userStr) : null;
+            const fullName = (nameEl?.value || '').trim() || (user?.fullName || user?.username || '').trim();
+            const email = (emailEl?.value || '').trim() || (user?.email || '').trim();
+            const phone = (phoneEl?.value || '').trim();
+            const location = (locationEl?.value || '').trim();
+
+            if ((!isAuthed && !fullName) || !phone || !location) {
+                const msg = isAuthed
+                    ? 'Please fill all required fields (Phone, Location).'
+                    : 'Please fill all required fields (Full Name, Phone, Location).';
+                alert(msg);
+                return;
+            }
+
+            const requestData = {
+                fullName,
+                phone,
+                email,
+                location,
+                submittedAt: new Date().toISOString()
+            };
+
+            localStorage.setItem('pickupRequest', JSON.stringify(requestData));
+
+            alert('Details saved! You can proceed to the next steps.');
+        });
+    </script>
+    <script src="/scripts/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "name": "garbigo",
+  "version": "1.0.0",
+  "description": "smart waste management and reward system designed to promote sustainable living through technology",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon --legacy-watch --watch src --watch public --ext js,json,html,css --ignore node_modules --ignore tmp -r dotenv/config --experimental-json-modules src/index.js",
+    "start": "node -r dotenv/config --experimental-json-modules src/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InternalHackathon-2025/Team-8.git"
+  },
+  "author": "soman",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/InternalHackathon-2025/Team-8/issues"
+  },
+  "homepage": "https://github.com/InternalHackathon-2025/Team-8#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cloudinary": "^2.7.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.17.2",
+    "multer": "^2.0.2",
+    "nodemailer": "^8.0.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GARBIGO — Rewards</title>
+<style>
+  :root{
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e5e7eb;
+    --ok:#16a34a;
+    --accent:#10b981;      /* subtle eco accent */
+    --warn:#f59e0b;
+    --radius:16px;
+    --shadow:0 10px 30px rgba(2,6,23,.06);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--ink);
+    background:linear-gradient(180deg,#f9fafb 0%, #f3f4f6 100%);
+  }
+
+  .wrap{
+    max-width:1100px;
+    margin:auto;
+    padding:24px;
+  }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; margin-bottom:20px;
+  }
+  .brand{display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none;}
+  .brand .logo{
+    width:44px; height:44px; border-radius:8px;
+    display:grid; place-items:center;
+    background:url('/assets/garbigo-logo-mark.svg') center / contain no-repeat;
+    border:0;
+    color:transparent;
+    font-size:0;
+    box-shadow:0 10px 24px rgba(40,199,111,.28);
+  }
+  .brand h1{font-size:20px; margin:0}
+  .brand p{margin:0; color:var(--muted); font-size:13px}
+
+  .grid{
+    display:grid; gap:16px;
+    grid-template-columns: 1.2fr .8fr;
+  }
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .card .pad{padding:18px}
+
+  /* Balance card */
+  .balance{
+    display:grid; gap:18px;
+  }
+  .balance .row{
+    display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;
+  }
+  .points{
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .points .num{font-size:40px; font-weight:800; letter-spacing:-.02em}
+  .badge{
+    font-size:12px; padding:6px 10px; border-radius:999px;
+    border:1px dashed #bbf7d0; color:#065f46; background:#ecfdf5;
+  }
+
+  .progress{
+    background:#f1f5f9; height:14px; border-radius:999px; position:relative;
+    overflow:hidden; border:1px solid #e2e8f0;
+  }
+  .progress > span{
+    position:absolute; left:0; top:0; bottom:0; width:62%;
+    background:linear-gradient(90deg, var(--accent), #34d399);
+  }
+  .progress-label{
+    display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:6px;
+  }
+
+  /* Quick stats */
+  .stats{
+    display:grid; gap:12px;
+    grid-template-columns:repeat(3,1fr);
+  }
+  @media (max-width:600px){
+    .stats{grid-template-columns:1fr}
+  }
+  .stat{
+    border:1px solid var(--line);
+    border-radius:12px; padding:14px;
+    display:grid; gap:6px;
+  }
+  .stat .k{font-weight:700}
+  .stat small{color:var(--muted)}
+
+  /* Recent activity */
+  .list{display:grid}
+  .item{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:14px 0; border-bottom:1px dashed #e5e7eb;
+  }
+  .item:last-child{border-bottom:0}
+  .tag{
+    font-size:12px; padding:4px 8px; border-radius:999px;
+    border:1px solid #e2e8f0; background:#f8fafc; color:#334155;
+  }
+  .pts{font-weight:700; color:var(--ok)}
+
+  /* Catalog */
+  .catalog{
+    display:grid; gap:16px;
+    grid-template-columns:repeat(3, 1fr);
+  }
+  @media (max-width:1024px){ .catalog{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:640px){ .catalog{grid-template-columns:1fr} }
+
+  .reward{
+    display:grid; grid-template-rows:auto 1fr auto; gap:10px;
+    border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card);
+  }
+  .reward .hero{
+    aspect-ratio: 16/9; width:100%; background:#eef2ff;
+    display:grid; place-items:center; font-weight:700; color:#3730a3;
+  }
+  .reward .meta{padding:12px; display:grid; gap:6px}
+  .reward h4{margin:0; font-size:16px}
+  .muted{color:var(--muted); font-size:13px}
+  .actions{display:flex; align-items:center; justify-content:space-between; padding:12px; gap:8px}
+
+  .button{
+    appearance:none; -webkit-appearance:none;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:10px 14px; border-radius:12px; border:1px solid #16a34a33;
+    background:linear-gradient(180deg,#ecfdf5,#d1fae5);
+    color:#065f46; font-weight:700; text-decoration:none;
+    box-shadow:0 1px 0 #10b98133 inset;
+  }
+  .button[aria-disabled="true"]{
+    opacity:.55; pointer-events:none; filter:grayscale(.2);
+  }
+
+  /* CSS-only modal via :target */
+  .modal{
+    position:fixed; inset:0; display:none;
+    place-items:center; background:rgba(2,6,23,.5); padding:16px;
+  }
+  .modal:target{ display:grid; }
+  .sheet{
+    width:min(520px, 92vw); background:var(--card); border-radius:18px;
+    border:1px solid var(--line); box-shadow:var(--shadow); padding:20px; display:grid; gap:14px;
+  }
+  .sheet h3{margin:0}
+  .sheet .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end}
+  .link{color:#0ea5e9; text-decoration:none}
+  .link:hover{text-decoration:underline}
+  .ghost{
+    border:1px solid #e2e8f0; background:#f8fafc; color:#334155;
+    padding:10px 14px; border-radius:12px; text-decoration:none; font-weight:600;
+  }
+
+  /* Accessibility helpers */
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/" aria-label="GARBIGO home">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>user Rewards</h1>
+          <p>Earn by recycling, redeem for benefits</p>
+        </div>
+      </a>
+      <span class="badge">Green Tier</span>
+    </header>
+
+    <section class="grid">
+      <!-- Left: Balance + Activity -->
+      <div class="card balance">
+        <div class="pad">
+          <div class="row">
+            <div class="points">
+              <span class="num" aria-label="Total points">2,480</span>
+              <span>pts</span>
+            </div>
+            <span class="tag">Next tier at 3,500 pts</span>
+          </div>
+
+          <div class="progress" aria-label="Progress to next tier">
+            <span aria-hidden="true"></span>
+          </div>
+          <div class="progress-label">
+            <span>0%</span><span>62%</span><span>100%</span>
+          </div>
+
+          <div class="stats" style="margin-top:14px">
+            <div class="stat">
+              <div class="k">+120 pts</div>
+              <small>This week</small>
+            </div>
+            <div class="stat">
+              <div class="k">6.4 kg</div>
+              <small>Recyclables</small>
+            </div>
+            <div class="stat">
+              <div class="k">3</div>
+              <small>Pickups on time</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="pad" style="padding-top:0">
+          <h3 style="margin:0 0 8px 0; font-size:18px;">Recent activity</h3>
+          <div class="list" role="list">
+            <div class="item" role="listitem">
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="tag">Segregation</span>
+                <span class="muted">Biodegradable & Recyclables • Aug 20</span>
+              </div>
+              <span class="pts">+20</span>
+            </div>
+            <div class="item" role="listitem">
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="tag">Plastic</span>
+                <span class="muted">1.2 kg PET bottles • Aug 19</span>
+              </div>
+              <span class="pts">+30</span>
+            </div>
+            <div class="item" role="listitem">
+              <div style="display:flex; gap:10px; align-items:center;">
+                <span class="tag">On-time pickup</span>
+                <span class="muted">Ward 5 • Aug 18</span>
+              </div>
+              <span class="pts">+10</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Catalog -->
+      <div class="card">
+        <div class="pad">
+          <h3 style="margin:0 0 8px 0; font-size:18px;">Redeem catalog</h3>
+          <p class="muted" style="margin:0 0 14px 0">Choose a reward and confirm redemption. (Demo UI — no JS)</p>
+
+          <div class="catalog">
+            <!-- Reward 1 -->
+            <article class="reward">
+              <div class="hero">Utility Bill Credit</div>
+              <div class="meta">
+                <h4>₨ 200 Garbage Fee Credit</h4>
+                <div class="muted">Costs 1,500 pts • Municipal credit</div>
+              </div>
+              <div class="actions">
+                <span class="muted">Balance after: 980 pts</span>
+                <a class="button" href="#redeem-1" aria-label="Redeem utility bill credit">Redeem</a>
+              </div>
+            </article>
+
+            <!-- Reward 2 -->
+            <article class="reward">
+              <div class="hero">Transit Pass</div>
+              <div class="meta">
+                <h4>City Bus Pass (1 week)</h4>
+                <div class="muted">Costs 2,800 pts • Sustainable travel</div>
+              </div>
+              <div class="actions">
+                <span class="muted">Need 320 more pts</span>
+                <a class="button" aria-disabled="true" href="#" tabindex="-1">Redeem</a>
+              </div>
+            </article>
+
+            <!-- Reward 3 -->
+            <article class="reward">
+              <div class="hero">Eco Kit</div>
+              <div class="meta">
+                <h4>Home Compost Starter</h4>
+                <div class="muted">Costs 1,000 pts • Includes bin & guide</div>
+              </div>
+              <div class="actions">
+                <span class="muted">Balance after: 1,480 pts</span>
+                <a class="button" href="#redeem-3">Redeem</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal 1 -->
+  <div id="redeem-1" class="modal" role="dialog" aria-modal="true" aria-labelledby="m1-title">
+    <div class="sheet">
+      <h3 id="m1-title">Confirm Redemption</h3>
+      <p class="muted">Redeem <strong>₨ 200 Garbage Fee Credit</strong> for <strong>1,500 pts</strong>?</p>
+      <div class="row">
+        <a class="ghost" href="#">Cancel</a>
+        <a class="button" href="#">Confirm</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3 -->
+  <div id="redeem-3" class="modal" role="dialog" aria-modal="true" aria-labelledby="m3-title">
+    <div class="sheet">
+      <h3 id="m3-title">Confirm Redemption</h3>
+      <p class="muted">Redeem <strong>Home Compost Starter</strong> for <strong>1,000 pts</strong>?</p>
+      <div class="row">
+        <a class="ghost" href="#">Cancel</a>
+        <a class="button" href="#">Confirm</a>
+      </div>
+    </div>
+  </div>
+  <script src="/scripts/auth.js"></script>
+</body>
+</html>

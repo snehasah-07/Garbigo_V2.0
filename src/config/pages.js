@@ -1,0 +1,41 @@
+import { USER_ROLES } from "./roles.js";
+
+export const PAGE_ROUTES = [
+    { path: "/", file: "index.html", name: "home" },
+    { path: "/about", file: "about.html", name: "about" },
+    { path: "/contact", file: "contact.html", name: "contact" },
+    { path: "/login", file: "login.html", name: "login", guestOnly: true },
+    { path: "/register", file: "registration.html", name: "register", guestOnly: true },
+    { path: "/registration", file: "registration.html", name: "registration", guestOnly: true },
+    { path: "/dashboard", file: "dashboard.html", name: "dashboard", roles: [USER_ROLES.USER] },
+    { path: "/admin-dashboard", file: "admin-dashboard.html", name: "adminDashboard", roles: [USER_ROLES.ADMIN] },
+    { path: "/collector", file: "collector.html", name: "collector", roles: [USER_ROLES.COLLECTOR] },
+    { path: "/collector-dashboard", file: "collector.html", name: "collectorDashboard", roles: [USER_ROLES.COLLECTOR] },
+    { path: "/profile", file: "profile.html", name: "profile", roles: [USER_ROLES.USER, USER_ROLES.COLLECTOR, USER_ROLES.ADMIN] },
+    { path: "/smart-request", file: "smart-request.html", name: "smartRequest", roles: [USER_ROLES.USER] },
+    { path: "/request-pickup", file: "smart-request.html", name: "requestPickup", roles: [USER_ROLES.USER] },
+    { path: "/pickup-history", file: "pickup-history.html", name: "pickupHistory", roles: [USER_ROLES.USER] },
+    { path: "/rewards", file: "rewards.html", name: "rewards" },
+    { path: "/rewards-program", file: "rewards-program.html", name: "rewardsProgram" },
+    { path: "/route-optimization", file: "route-optimization.html", name: "routeOptimization", roles: [USER_ROLES.COLLECTOR] },
+    { path: "/pickup-confirmation", file: "pickup-confirmation.html", name: "pickupConfirmation", roles: [USER_ROLES.USER] },
+];
+
+export const LEGACY_PAGE_REDIRECTS = Object.freeze({
+    "/index.html": "/",
+    "/login.html": "/login",
+    "/registration.html": "/registration",
+    "/register.html": "/registration",
+    "/dashboard.html": "/dashboard",
+    "/admin-dashboard.html": "/admin-dashboard",
+    "/collector.html": "/collector",
+    "/request-pickup.html": "/smart-request",
+    "/smart-request.html": "/smart-request",
+    "/pickup-history.html": "/pickup-history",
+    "/rewards.html": "/rewards",
+    "/rewards-program.html": "/rewards-program",
+    "/route-optimization.html": "/route-optimization",
+    "/profile.html": "/profile",
+    "/about.html": "/about",
+    "/contact.html": "/contact",
+});

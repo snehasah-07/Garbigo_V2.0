@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reward Points Program - GARBIGO</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles/styles.css">
+    
+    <style>
+        .rewards-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            padding: 20px 0;
+        }
+        
+        .rewards-header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .points-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .points-number {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .tier-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+            display: inline-block;
+        }
+        
+        .reward-item {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .reward-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .reward-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: white;
+        }
+        
+        .eco-reward { background: linear-gradient(45deg, #4caf50, #45a049); }
+        .shopping-reward { background: linear-gradient(45deg, #ff9800, #f57c00); }
+        .service-reward { background: linear-gradient(45deg, #2196f3, #1976d2); }
+        .premium-reward { background: linear-gradient(45deg, #9c27b0, #7b1fa2); }
+        
+        .progress-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .progress-item {
+            margin-bottom: 20px;
+        }
+        
+        .progress-bar-custom {
+            height: 10px;
+            border-radius: 5px;
+        }
+        
+        .activity-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .btn-redeem {
+            background: linear-gradient(45deg, #ffd700, #ffb300);
+            border: none;
+            color: #333;
+            font-weight: 600;
+            padding: 10px 25px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-redeem:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
+        }
+        
+        .btn-redeem:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    .leaderboard-card { background: white; border-radius: 15px; padding: 25px; margin-top: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+    .lb-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.06); }
+    .lb-item:last-child { border-bottom: none; }
+    .lb-left { display: flex; align-items: center; gap: 12px; }
+    .lb-rank { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items:center; font-weight: 800; color: #111827; background: #f3f4f6; }
+    .lb-rank.top1 { background: linear-gradient(45deg, #f59e0b, #fbbf24); color: #111; }
+    .lb-rank.top2 { background: linear-gradient(45deg, #9ca3af, #d1d5db); color: #111; }
+    .lb-rank.top3 { background: linear-gradient(45deg, #b45309, #d97706); color: #111; }
+    .lb-avatar { width: 40px; height: 40px; border-radius: 999px; object-fit: cover; border: 2px solid #e5e7eb; }
+    .lb-name { font-weight: 700; }
+    .lb-username { color: #6b7280; font-size: 0.9rem; }
+    .lb-points { font-weight: 800; color: #16a34a; }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-green">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                GARBIGO
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/smart-request">Smart Request</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/rewards-program">Rewards</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/pickup-history">History</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/login">Login</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="rewards-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="rewards-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="mb-3">
+                            <i class="fas fa-gift text-warning me-2"></i>
+                            Reward Points Program
+                        </h1>
+                        <p class="lead mb-0">Earn points for every eco-friendly action and redeem them for amazing rewards. The more you contribute to sustainability, the more you earn!</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <i class="fas fa-trophy fa-4x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-4">
+                    <!-- Points Summary -->
+                    <div class="points-card">
+                        <h3>Your Points Balance</h3>
+                        <div class="points-number" id="totalPoints">1,250</div>
+                        <p class="mb-0">Available Points</p>
+                        <div class="tier-badge">🌟 Gold Member</div>
+                        <div class="mt-3">
+                            <small>Next tier in 750 points</small>
+                        </div>
+                    </div>
+
+                    <!-- Progress Section -->
+                    <div class="progress-section">
+                        <h5 class="mb-3">
+                            <i class="fas fa-chart-line text-primary me-2"></i>
+                            Your Progress
+                        </h5>
+                        
+                        <div class="progress-item">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Monthly Goal</span>
+                                <span>75%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success progress-bar-custom" style="width: 75%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="progress-item">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Eco Impact</span>
+                                <span>85%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-info progress-bar-custom" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="progress-item">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Community Rank</span>
+                                <span>92%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-warning progress-bar-custom" style="width: 92%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="progress-section">
+                        <h5 class="mb-3">
+                            <i class="fas fa-history text-success me-2"></i>
+                            Recent Activity
+                        </h5>
+                        
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>Recyclable Pickup</strong>
+                                    <br><small class="text-muted">Today, 10:30 AM</small>
+                                </div>
+                                <span class="text-success">+50 pts</span>
+                            </div>
+                        </div>
+                        
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>Organic Waste</strong>
+                                    <br><small class="text-muted">Yesterday, 2:15 PM</small>
+                                </div>
+                                <span class="text-success">+30 pts</span>
+                            </div>
+                        </div>
+                        
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>E-waste Collection</strong>
+                                    <br><small class="text-muted">2 days ago</small>
+                                </div>
+                                <span class="text-success">+100 pts</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <!-- Rewards Catalog -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h4 class="mb-4">
+                                <i class="fas fa-store text-primary me-2"></i>
+                                Rewards Catalog
+                            </h4>
+                        </div>
+
+                        <!-- Eco-Friendly Rewards -->
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon eco-reward">
+                                    <i class="fas fa-seedling"></i>
+                                </div>
+                                <h5>Tree Planting Kit</h5>
+                                <p class="text-muted">Plant your own tree and contribute to reforestation efforts.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">500 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('tree-kit', 500)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon eco-reward">
+                                    <i class="fas fa-leaf"></i>
+                                </div>
+                                <h5>Eco-Friendly Products</h5>
+                                <p class="text-muted">Sustainable home products made from recycled materials.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">300 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('eco-products', 300)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shopping Rewards -->
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon shopping-reward">
+                                    <i class="fas fa-shopping-bag"></i>
+                                </div>
+                                <h5>Shopping Vouchers</h5>
+                                <p class="text-muted">Get discount vouchers for popular retail stores.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">200 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('vouchers', 200)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon shopping-reward">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <h5>Restaurant Discounts</h5>
+                                <p class="text-muted">Enjoy meals at partner restaurants with special discounts.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">400 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('restaurant', 400)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Service Rewards -->
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon service-reward">
+                                    <i class="fas fa-car"></i>
+                                </div>
+                                <h5>Transportation Credits</h5>
+                                <p class="text-muted">Free rides or fuel vouchers for eco-friendly transportation.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">600 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('transport', 600)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon service-reward">
+                                    <i class="fas fa-graduation-cap"></i>
+                                </div>
+                                <h5>Online Courses</h5>
+                                <p class="text-muted">Access to sustainability and environmental courses.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">350 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('courses', 350)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Premium Rewards -->
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon premium-reward">
+                                    <i class="fas fa-gift"></i>
+                                </div>
+                                <h5>Exclusive Merchandise</h5>
+                                <p class="text-muted">Limited edition GARBIGO branded eco-friendly merchandise.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">800 Points</span>
+                                    <button class="btn btn-redeem" onclick="redeemReward('merchandise', 800)">Redeem</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="reward-item">
+                                <div class="reward-icon premium-reward">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <h5>VIP Experience</h5>
+                                <p class="text-muted">Premium services and priority support for one month.</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-success">1500 Points</span>
+                                    <button class="btn btn-redeem" disabled onclick="redeemReward('vip', 1500)">Insufficient Points</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Leaderboard -->
+                    <div class="leaderboard-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h4 class="mb-0"><i class="fas fa-trophy text-warning me-2"></i> Top Recyclers Leaderboard</h4>
+                            <small class="text-muted" id="lbUpdated"></small>
+                        </div>
+                        <div id="leaderboardList">
+                            <div class="text-muted">Loading leaderboard…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Redemption Modal -->
+    <div class="modal fade" id="redemptionModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center p-4">
+                    <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                    <h4>Reward Redeemed Successfully!</h4>
+                    <p class="text-muted" id="redemptionMessage">Your reward has been processed.</p>
+                    <div class="mt-4">
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Continue</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        let currentPoints = 1250;
+
+        function redeemReward(rewardType, pointsCost) {
+            if (currentPoints >= pointsCost) {
+                currentPoints -= pointsCost;
+                document.getElementById('totalPoints').textContent = currentPoints.toLocaleString();
+                
+                // Show redemption modal
+                const modal = new bootstrap.Modal(document.getElementById('redemptionModal'));
+                const message = document.getElementById('redemptionMessage');
+                message.textContent = `You've successfully redeemed this reward for ${pointsCost} points. Check your email for details.`;
+                modal.show();
+                
+                // Update button states
+                updateButtonStates();
+                
+                // Add to recent activity
+                addRecentActivity(rewardType, pointsCost);
+                
+            } else {
+                alert('Insufficient points for this reward!');
+            }
+        }
+
+        function updateButtonStates() {
+            document.querySelectorAll('.btn-redeem').forEach(button => {
+                if (button.onclick) {
+                    const onclickStr = button.onclick.toString();
+                    const pointsMatch = onclickStr.match(/(\d+)\)/);
+                    if (pointsMatch) {
+                        const requiredPoints = parseInt(pointsMatch[1]);
+                        if (currentPoints < requiredPoints) {
+                            button.disabled = true;
+                            button.textContent = 'Insufficient Points';
+                        } else {
+                            button.disabled = false;
+                            button.textContent = 'Redeem';
+                        }
+                    }
+                }
+            });
+        }
+
+        function addRecentActivity(rewardType, pointsCost) {
+            // This would typically send data to the server
+            // For demo purposes, we'll just show a notification
+            setTimeout(() => {
+                const activity = document.createElement('div');
+                activity.className = 'activity-item';
+                activity.innerHTML = `
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <strong>Reward Redeemed</strong>
+                            <br><small class="text-muted">Just now</small>
+                        </div>
+                        <span class="text-danger">-${pointsCost} pts</span>
+                    </div>
+                `;
+                
+                const activityContainer = document.querySelector('.progress-section:last-child');
+                activityContainer.insertBefore(activity, activityContainer.children[1]);
+            }, 1000);
+        }
+
+        // Initialize button states on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateButtonStates();
+        });
+    </script>
+    <script src="/scripts/auth.js"></script>
+<script>
+function renderLeaderboard(users, label){
+    const list = document.getElementById('leaderboardList');
+    const updated = document.getElementById('lbUpdated');
+    list.innerHTML = '';
+    if (label) { updated.textContent = label; }
+    users.forEach((u, idx)=>{
+        const rankCls = idx===0?'top1':idx===1?'top2':idx===2?'top3':'';
+        const avatar = u.avatar || '/assets/default-profile.svg';
+        const name = u.fullName || u.name || u.username || 'User';
+        const username = u.username || (name? name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,12) : 'user');
+        const row = document.createElement('div'); row.className='lb-item';
+        row.innerHTML = `
+            <div class="lb-left">
+                <div class="lb-rank ${rankCls}">${idx+1}</div>
+                <img class="lb-avatar" src="${avatar}" onerror="this.src='/assets/default-profile.svg'" alt="avatar" />
+                <div>
+                    <div class="lb-name">${name}</div>
+                    <div class="lb-username">@${username}</div>
+                </div>
+            </div>
+            <div class="lb-points">${(u.points||0).toLocaleString()} pts</div>
+        `;
+        list.appendChild(row);
+    });
+}
+
+function loadMockLeaderboard(){
+    const cacheKey = 'mockLeaderboardV1';
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+        try { const parsed = JSON.parse(cached); renderLeaderboard(parsed, 'Demo data'); return; } catch {}
+    }
+    const names = [
+        'Suman Kathayat','Anisha Gurung','Prakash Thapa','Bikash Shrestha','Nisha Adhikari',
+        'Aarav Khadka','Riya Shah','Pratik Karki','Sneha Bista','Kiran KC',
+        'Manish Neupane','Asmita Tamang'
+    ];
+    const shuffled = names.sort(()=>Math.random()-0.5).slice(0,10);
+    const data = shuffled.map((n, i)=>({
+        name: n,
+        fullName: n,
+        username: n.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,12) + (i+1),
+        avatar: '/assets/default-profile.svg',
+        points: Math.floor(800 + Math.random()*1400) // 800 - 2200
+    })).sort((a,b)=>b.points-a.points);
+    localStorage.setItem(cacheKey, JSON.stringify(data));
+    renderLeaderboard(data, 'Demo data');
+}
+
+async function fetchLeaderboard(){
+    try{
+        const res = await fetch('/api/v1/rewards/leaderboard');
+        const data = await res.json();
+        if(!res.ok) throw new Error(data.message||'Failed');
+        const users = data.data || [];
+        if(users.length === 0){ loadMockLeaderboard(); return; }
+        renderLeaderboard(users, 'Updated ' + new Date().toLocaleString());
+    }catch(e){
+        loadMockLeaderboard();
+    }
+}
+document.addEventListener('DOMContentLoaded', fetchLeaderboard);
+</script>
+</body>
+</html>

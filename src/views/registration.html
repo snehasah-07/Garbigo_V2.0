@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GARBIGO - Create Account</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #e8f4fd 0%, #d1e7dd 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            max-width: 1200px;
+            width: 100%;
+            min-height: 600px;
+        }
+
+        .form-section {
+            flex: 1;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 40px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: url('/assets/garbigo-logo-mark.svg') center / contain no-repeat;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+
+        .logo-icon svg {
+            display: none;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #22c55e;
+        }
+
+        .welcome-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .welcome-subtitle {
+            color: #6b7280;
+            font-size: 18px;
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="tel"],
+        select {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f9fafb;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #22c55e;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+
+        .phone-input {
+            display: flex;
+            gap: 12px;
+        }
+
+        .country-code {
+            flex: 0 0 100px;
+        }
+
+        .phone-number {
+            flex: 1;
+        }
+
+        .create-btn {
+            width: 100%;
+            padding: 18px;
+            background: #22c55e;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .create-btn:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(34, 197, 94, 0.3);
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 24px;
+            color: #6b7280;
+        }
+
+        .login-link a {
+            color: #22c55e;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .illustration-section {
+            flex: 1;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .illustration-title {
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 24px;
+            z-index: 2;
+        }
+
+        .illustration-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 18px;
+            text-align: center;
+            line-height: 1.6;
+            margin-bottom: 40px;
+            z-index: 2;
+        }
+
+        .illustration {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            z-index: 2;
+        }
+
+        /* Truck illustration */
+        .truck {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 80px;
+        }
+
+        .truck-cab {
+            width: 60px;
+            height: 60px;
+            background: #3b82f6;
+            border-radius: 8px 8px 0 0;
+            position: absolute;
+            left: 0;
+            bottom: 20px;
+        }
+
+        .truck-container {
+            width: 120px;
+            height: 60px;
+            background: #60a5fa;
+            position: absolute;
+            left: 60px;
+            bottom: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .wheel {
+            width: 20px;
+            height: 20px;
+            background: #374151;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 0;
+        }
+
+        .wheel:nth-child(3) { left: 15px; }
+        .wheel:nth-child(4) { left: 80px; }
+        .wheel:nth-child(5) { left: 140px; }
+
+        /* Buildings */
+        .building {
+            position: absolute;
+            background: rgba(59, 130, 246, 0.8);
+            border-radius: 4px;
+        }
+
+        .building1 {
+            width: 40px;
+            height: 80px;
+            top: 80px;
+            left: 60px;
+        }
+
+        .building2 {
+            width: 30px;
+            height: 100px;
+            top: 60px;
+            right: 80px;
+        }
+
+        .building3 {
+            width: 50px;
+            height: 60px;
+            top: 100px;
+            right: 120px;
+        }
+
+        /* Trees */
+        .tree {
+            position: absolute;
+            bottom: 80px;
+        }
+
+        .tree-trunk {
+            width: 8px;
+            height: 30px;
+            background: #92400e;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 0;
+        }
+
+        .tree-leaves {
+            width: 40px;
+            height: 40px;
+            background: #22c55e;
+            border-radius: 50%;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -20px;
+        }
+
+        .tree1 { left: 20px; }
+        .tree2 { right: 40px; }
+        .tree3 { right: 200px; }
+
+        /* Floating elements */
+        .floating-icon {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .floating-icon:nth-child(1) {
+            top: 20%;
+            left: 15%;
+            animation-delay: 0s;
+        }
+
+        .floating-icon:nth-child(2) {
+            top: 30%;
+            right: 20%;
+            animation-delay: 1s;
+        }
+
+        .floating-icon:nth-child(3) {
+            top: 60%;
+            left: 10%;
+            animation-delay: 2s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                max-width: 500px;
+            }
+
+            .illustration-section {
+                order: -1;
+                min-height: 200px;
+                padding: 40px 20px;
+            }
+
+            .form-section {
+                padding: 40px 30px;
+            }
+
+            .welcome-title {
+                font-size: 32px;
+            }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+
+            .illustration {
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-section">
+            <a class="logo" href="/" aria-label="GARBIGO home">
+                <div class="logo-icon" aria-hidden="true"></div>
+                <span class="logo-text">GARBIGO</span>
+            </a>
+
+            <h1 class="welcome-title">Create Account</h1>
+            <p class="welcome-subtitle">Join thousands of users in creating a cleaner, more sustainable environment</p>
+
+            <form>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name*</label>
+                        <input type="text" id="firstName" name="firstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name*</label>
+                        <input type="text" id="lastName" name="lastName" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email address*</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">Password*</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm password*</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone number*</label>
+                    <div class="phone-input">
+                        <select id="countryCode" class="country-code">
+                            <option value="+1">US +1</option>
+                            <option value="+44">UK +44</option>
+                            <option value="+91">IN +91</option>
+                            <option value="+977">NP +977</option>
+                        </select>
+                        <input type="tel" id="phone" class="phone-number" placeholder="Phone number" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Role*</label>
+                    <select id="role" name="role" required>
+                        <option value="">Select your role...</option>
+                        <option value="user">Resident/User</option>
+                        <option value="collector">Waste Collector</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="adminCodeGroup" style="display: none;">
+                    <label for="adminSignupCode">Admin Signup Code*</label>
+                    <input type="text" id="adminSignupCode" name="adminSignupCode" placeholder="Enter admin signup code">
+                    <small style="color: #6b7280; display: block; margin-top: 4px;">Required to register as an administrator</small>
+                </div>
+
+                                    <button type="submit" class="create-btn">
+                        <i class="fas fa-user-plus"></i>
+                        Create Account
+                    </button>
+            </form>
+
+            <div class="login-link">
+                Already have an account? <a href="/login">Sign In</a>
+            </div>
+        </div>
+
+        <div class="illustration-section">
+            <div class="floating-icon">♻</div>
+            <div class="floating-icon">🌱</div>
+            <div class="floating-icon">🏠</div>
+
+            <h2 class="illustration-title">Smart Waste Management</h2>
+            <p class="illustration-subtitle">Thousands of users in creating a cleaner, more sustainable environment through intelligent waste collection and management.</p>
+
+            <div class="illustration">
+                <!-- Buildings -->
+                <div class="building building1"></div>
+                <div class="building building2"></div>
+                <div class="building building3"></div>
+
+                <!-- Trees -->
+                <div class="tree tree1">
+                    <div class="tree-trunk"></div>
+                    <div class="tree-leaves"></div>
+                </div>
+                <div class="tree tree2">
+                    <div class="tree-trunk"></div>
+                    <div class="tree-leaves"></div>
+                </div>
+                <div class="tree tree3">
+                    <div class="tree-trunk"></div>
+                    <div class="tree-leaves"></div>
+                </div>
+
+                <!-- Truck -->
+                <div class="truck">
+                    <div class="truck-cab"></div>
+                    <div class="truck-container"></div>
+                    <div class="wheel"></div>
+                    <div class="wheel"></div>
+                    <div class="wheel"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show notification function
+        function showNotification(message, type = 'success') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 600;
+                z-index: 1000;
+                transition: all 0.3s ease;
+                ${type === 'error' ? 'background: #ef4444;' : 'background: #22c55e;'}
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            // Remove after 5 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        // Show/hide admin signup code field based on role selection
+        document.getElementById('role').addEventListener('change', function() {
+            const adminCodeGroup = document.getElementById('adminCodeGroup');
+            const adminSignupCode = document.getElementById('adminSignupCode');
+            
+            if (this.value === 'admin') {
+                adminCodeGroup.style.display = 'block';
+                adminSignupCode.required = true;
+            } else {
+                adminCodeGroup.style.display = 'none';
+                adminSignupCode.required = false;
+                adminSignupCode.value = '';
+            }
+        });
+
+        // Form validation and submission
+        document.querySelector('form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const phone = document.getElementById('phone').value.trim();
+            const countryCode = document.getElementById('countryCode').value;
+            const role = document.getElementById('role').value;
+            const adminSignupCode = document.getElementById('adminSignupCode').value.trim();
+            
+            // Validation
+            if (!firstName || !lastName || !email || !password || !confirmPassword || !phone || !role) {
+                showNotification('Please fill in all required fields', 'error');
+                return;
+            }
+
+            if (role === 'admin' && !adminSignupCode) {
+                showNotification('Admin signup code is required', 'error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('Passwords do not match!', 'error');
+                return;
+            }
+
+            if (password.length < 8) {
+                showNotification('Password must be at least 8 characters long', 'error');
+                return;
+            }
+            
+            // Create username from first and last name
+            const username = (firstName.toLowerCase() + lastName.toLowerCase()).replace(/\s+/g, '');
+            
+            try {
+                const requestBody = {
+                    username,
+                    email,
+                    password,
+                    role,
+                    fullName: `${firstName} ${lastName}`,
+                    phone: `${countryCode}${phone}`
+                };
+
+                // Add admin signup code if role is admin
+                if (role === 'admin') {
+                    requestBody.adminSignupCode = adminSignupCode;
+                }
+
+                const response = await fetch('/api/v1/users/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                });
+                
+                // Check if response is actually JSON
+                const contentType = response.headers.get('content-type');
+                
+                if (!contentType || !contentType.includes('application/json')) {
+                    // Server didn't return JSON, get the text instead
+                    const responseText = await response.text();
+                    console.error('Server returned non-JSON response:', responseText);
+                    throw new Error(`Server returned ${contentType || 'unknown content type'}: ${responseText.substring(0, 200)}...`);
+                }
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showNotification('Account created successfully! Redirecting to login...', 'success');
+                    
+                    // Redirect to login page after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '/login?registered=1';
+                    }, 2000);
+                } else {
+                    console.error('Registration failed:', data); // Debug log
+                    const errorMessage = data.message || `Registration failed (Status: ${response.status})`;
+                    showNotification(errorMessage, 'error');
+                }
+            } catch (error) {
+                console.error('Registration error details:', error); // Debug log
+                
+                // Check if it's a network error or fetch error
+                if (error instanceof TypeError && error.message.includes('fetch')) {
+                    showNotification('Network error: Cannot connect to server. Please check if the server is running on port 8000.', 'error');
+                } else if (error.name === 'SyntaxError') {
+                    showNotification('Server response error: Invalid response format.', 'error');
+                } else {
+                    showNotification(`Network error: ${error.message}. Please try again.`, 'error');
+                }
+            }
+        });
+
+        // Real-time password confirmation
+        document.getElementById('confirmPassword').addEventListener('input', function() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = this.value;
+            
+            if (confirmPassword && password !== confirmPassword) {
+                this.style.borderColor = '#ef4444';
+            } else {
+                this.style.borderColor = '#22c55e';
+            }
+        });
+
+        // Real-time password strength indicator
+        document.getElementById('password').addEventListener('input', function() {
+            const password = this.value;
+            const strengthIndicator = document.getElementById('passwordStrength') || createStrengthIndicator();
+            
+            let strength = 0;
+            let message = '';
+            
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            
+            switch (strength) {
+                case 0:
+                case 1:
+                    message = 'Weak';
+                    strengthIndicator.style.color = '#ef4444';
+                    break;
+                case 2:
+                case 3:
+                    message = 'Medium';
+                    strengthIndicator.style.color = '#f59e0b';
+                    break;
+                case 4:
+                case 5:
+                    message = 'Strong';
+                    strengthIndicator.style.color = '#22c55e';
+                    break;
+            }
+            
+            strengthIndicator.textContent = password ? `Password strength: ${message}` : '';
+        });
+
+        function createStrengthIndicator() {
+            const indicator = document.createElement('div');
+            indicator.id = 'passwordStrength';
+            indicator.style.cssText = 'font-size: 12px; margin-top: 5px; font-weight: 600;';
+            document.getElementById('password').parentNode.appendChild(indicator);
+            return indicator;
+        }
+
+        
+    </script>
+    <script src="/scripts/auth.js"></script>
+</body>
+</html>

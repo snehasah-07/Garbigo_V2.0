@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collector Dashboard - GARBIGO</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles/dashboard.css" />
+</head>
+<body class="dashboard-shell" data-auth-required="true" data-roles="collector">
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand-home" href="/" aria-label="GARBIGO home"><span class="brand-mark" aria-hidden="true"></span><span>GARBIGO</span></a>
+      <div class="role-pill">Collector Workspace</div>
+      <nav class="side-nav">
+        <a class="active" href="#dispatch" data-section-link="dispatch">Dispatch Board</a>
+        <a href="#routes" data-section-link="routes">Routes</a>
+        <a href="#complaints" data-section-link="complaints">Tasks</a>
+        <a href="#activity" data-section-link="activity">Activity</a>
+        <button type="button" onclick="GarbigoAuth.logout()">Logout</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <div class="eyebrow">Garbage Collector Dashboard</div>
+          <h1 id="sectionTitle">Dispatch Board</h1>
+          <p id="sectionSubtitle" class="stat-note">Assigned pickups, route queue, task actions, and proof records.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" type="button" onclick="refreshCurrentSection()" aria-label="Refresh current section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v6h-6"/></svg>
+          </button>
+          <button class="icon-btn" type="button" onclick="showSection('notifications')" aria-label="Open notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notificationDot" class="notification-dot" hidden></span>
+          </button>
+          <button class="avatar-btn" type="button" onclick="showSection('profile')" aria-label="Open profile">
+            <img id="headerAvatar" src="/assets/default-profile.svg" alt="" />
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-dispatch">
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">My Jobs</div><div id="availableCount" class="stat-value">0</div><div class="stat-note">Assigned to you</div></article>
+          <article class="panel stat"><div class="stat-label">Ready</div><div id="assignedCount" class="stat-value">0</div><div class="stat-note">Scheduled jobs</div></article>
+          <article class="panel stat"><div class="stat-label">In Progress</div><div id="progressCount" class="stat-value">0</div><div class="stat-note">Currently served</div></article>
+          <article class="panel stat"><div class="stat-label">Completed</div><div id="completedToday" class="stat-value">0</div><div class="stat-note">Closed jobs</div></article>
+        </div>
+
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>Pickup Dispatch</h2>
+              <p class="stat-note">Start jobs assigned by admin, complete with proof, or report missed pickups.</p>
+            </div>
+            <button class="btn secondary" type="button" onclick="showSection('routes')">Route View</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Schedule</th><th>Customer</th><th>Waste</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="collectorRows"></tbody>
+            </table>
+          </div>
+          <div id="collectorEmpty" class="empty" hidden>No pickup requests are assigned to you yet.</div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-routes" hidden>
+        <div class="toolbar">
+          <div>
+            <div class="eyebrow">AI-Powered Route Optimization</div>
+            <h2>Route Plan</h2>
+            <p class="stat-note">Optimize your assigned collection queue for better stop order, estimated time, fuel savings, and field readiness.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" type="button" onclick="optimizeRoutes()">Optimize Routes</button>
+            <button class="btn secondary" type="button" onclick="loadCollectorBoard()">Refresh Jobs</button>
+          </div>
+        </div>
+
+        <div class="grid stats-grid">
+          <article class="panel stat"><div class="stat-label">Total Pickups</div><div id="routeTotalPickups" class="stat-value">0</div></article>
+          <article class="panel stat"><div class="stat-label">Total Distance</div><div id="routeDistance" class="stat-value">0 km</div></article>
+          <article class="panel stat"><div class="stat-label">Estimated Time</div><div id="routeTime" class="stat-value">0 hrs</div></article>
+          <article class="panel stat"><div class="stat-label">Fuel Saved</div><div id="routeFuelSaved" class="stat-value">0L</div></article>
+        </div>
+
+        <div class="grid dashboard-feature-grid">
+          <article class="panel">
+            <div class="toolbar">
+              <div>
+                <h2>Nepal Street Map</h2>
+                <p class="stat-note">Scheduled pickups are plotted by pickup location and connected in route order.</p>
+              </div>
+              <span id="routeModeBadge" class="status medium">Schedule order</span>
+            </div>
+            <div id="collectorRouteMap" class="route-map"></div>
+          </article>
+          <aside class="panel">
+            <h2>Pickup Schedule</h2>
+            <div id="routeQueue" class="route-stop-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-complaints" hidden>
+        <article class="panel">
+          <div class="toolbar"><h2>Complaint Task Management</h2><span class="stat-note">Start, progress, complete, or reject assigned complaints</span></div>
+          <div id="collectorComplaints" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-notifications" hidden>
+        <article class="panel">
+          <div class="toolbar">
+            <h2>Notifications</h2>
+            <button class="btn secondary" type="button" onclick="markNotificationsRead()">Mark Read</button>
+          </div>
+          <div id="notificationList" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-activity" hidden>
+        <article class="panel">
+          <div class="toolbar"><h2>My Activity</h2><span class="stat-note">Only assigned tasks and collector actions</span></div>
+          <div id="activityList" class="grid"></div>
+        </article>
+      </section>
+
+      <section class="dashboard-section" id="section-profile" hidden>
+        <article class="panel">
+          <div class="toolbar"><h2>Profile</h2><span class="stat-note">Edit account details and profile photo</span></div>
+          <div class="profile-inline">
+            <div class="avatar-panel">
+              <img id="profileAvatar" src="/assets/default-profile.svg" alt="Profile avatar" />
+              <input id="avatarFile" type="file" accept="image/*" onchange="previewAvatar(event)" />
+            </div>
+            <form class="form-grid" onsubmit="saveProfile(event)">
+              <label>Full name <input id="profileFullName" type="text" /></label>
+              <label>Phone <input id="profilePhone" type="tel" /></label>
+              <label>Username <input id="profileUsername" type="text" readonly /></label>
+              <label>Email <input id="profileEmail" type="email" readonly /></label>
+              <label class="form-wide">Address <input id="profileAddress" type="text" /></label>
+              <div class="form-wide actions"><button class="btn" type="submit">Save Profile</button></div>
+            </form>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/scripts/auth.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let currentCollector;
+    let currentSection = 'dispatch';
+    let cachedPickups = [];
+    let routeOptimized = false;
+    let routeMap;
+    let routeLayer;
+    let routeMarkers = [];
+    const sectionMeta = {
+      dispatch: ['Dispatch Board', 'Assigned pickups, route queue, task actions, and proof records.'],
+      routes: ['Routes', 'Optimize assigned route stops without leaving the dashboard.'],
+      complaints: ['Tasks', 'Manage complaint assignments and service issue tasks.'],
+      notifications: ['Notifications', 'Task, complaint, pickup, and system updates for you.'],
+      activity: ['Activity', 'Only activities connected to assigned tasks and your actions.'],
+      profile: ['Profile', 'Manage account details and profile photo.']
+    };
+    const slotOrder = { morning: 1, afternoon: 2, evening: 3 };
+    const nepalLocationCoordinates = {
+      'new baneshwor': [27.6905, 85.3420],
+      koteshwor: [27.6780, 85.3497],
+      tinkune: [27.6862, 85.3490],
+      chabahil: [27.7167, 85.3456],
+      lazimpat: [27.7215, 85.3190],
+      maharajgunj: [27.7393, 85.3303],
+      balaju: [27.7354, 85.3022],
+      kalanki: [27.6934, 85.2816],
+      thapathali: [27.6907, 85.3157],
+    };
+
+    function showNotice(message){ const n=document.createElement('div'); n.className='notice'; n.textContent=message; document.body.appendChild(n); setTimeout(()=>n.remove(),2600); }
+    function escapeHtml(value){ return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+    function formatDate(value){ return value ? new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : '-'; }
+    function formatLabel(value){ return String(value || 'pending').replace(/-/g,' ').replace(/\b\w/g, letter => letter.toUpperCase()); }
+    function statusBadge(status){ return `<span class="status ${escapeHtml(status)}">${escapeHtml(formatLabel(status))}</span>`; }
+    function sectionFromHash(){ return (window.location.hash || '#dispatch').replace('#','') || 'dispatch'; }
+
+    function showSection(section, options = {}){
+      currentSection = sectionMeta[section] ? section : 'dispatch';
+      document.querySelectorAll('.dashboard-section').forEach(panel => panel.hidden = panel.id !== `section-${currentSection}`);
+      document.querySelectorAll('[data-section-link]').forEach(link => link.classList.toggle('active', link.dataset.sectionLink === currentSection));
+      document.getElementById('sectionTitle').textContent = sectionMeta[currentSection][0];
+      document.getElementById('sectionSubtitle').textContent = sectionMeta[currentSection][1];
+      if(!options.skipHash && window.location.hash !== `#${currentSection}`) history.replaceState(null, '', `#${currentSection}`);
+      refreshCurrentSection();
+    }
+
+    function refreshCurrentSection(){
+      if(currentSection === 'routes') return loadCollectorBoard();
+      if(currentSection === 'complaints') return loadCollectorComplaints();
+      if(currentSection === 'notifications') return loadNotifications();
+      if(currentSection === 'activity') return loadActivities();
+      if(currentSection === 'profile') return loadProfile();
+      return loadCollectorBoard();
+    }
+
+    async function updatePickup(id, status){
+      await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/status`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status, notes:`Collector marked ${status}` })
+      });
+      showNotice(`Pickup marked ${formatLabel(status)}`);
+      routeOptimized = false;
+      await loadCollectorBoard();
+      loadNotifications();
+    }
+
+    async function completeWithProof(id){
+      const notes = prompt('Completion notes or proof reference:') || 'Completed by collector';
+      const proofImageUrl = prompt('Optional proof image URL:') || '';
+      await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/proof`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ notes, proofImageUrl })
+      });
+      showNotice('Pickup completed with proof record');
+      routeOptimized = false;
+      await loadCollectorBoard();
+      loadNotifications();
+    }
+
+    async function reportMissed(id){
+      const missedReason = prompt('Why was this pickup missed?') || 'Reported missed by collector';
+      await GarbigoAuth.authFetch(`/api/v1/pickups/${id}/status`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status:'missed', missedReason, notes: missedReason })
+      });
+      showNotice('Missed pickup reported');
+      routeOptimized = false;
+      await loadCollectorBoard();
+      loadNotifications();
+    }
+
+    function actionsFor(pickup){
+      const assignedToMe = pickup.assignedDriver?._id === currentCollector?._id;
+      if(assignedToMe && pickup.status === 'scheduled'){
+        return `<button class="btn" onclick="updatePickup('${pickup._id}','in-progress')">Start</button>`;
+      }
+      if(assignedToMe && pickup.status === 'in-progress'){
+        return `<button class="btn" onclick="completeWithProof('${pickup._id}')">Complete</button><button class="btn danger" onclick="reportMissed('${pickup._id}')">Missed</button>`;
+      }
+      return '';
+    }
+
+    async function loadCollectorBoard(){
+      const data = await GarbigoAuth.authFetch('/api/v1/pickups');
+      cachedPickups = data.data || [];
+      const assigned = cachedPickups.filter(p=>p.assignedDriver?._id === currentCollector._id);
+      document.getElementById('availableCount').textContent = assigned.length;
+      document.getElementById('assignedCount').textContent = assigned.filter(p=>p.status==='scheduled').length;
+      document.getElementById('progressCount').textContent = assigned.filter(p=>p.status==='in-progress').length;
+      document.getElementById('completedToday').textContent = assigned.filter(p=>p.status==='completed').length;
+
+      const rows = document.getElementById('collectorRows');
+      rows.innerHTML = '';
+      document.getElementById('collectorEmpty').hidden = assigned.length > 0;
+      assigned.forEach((pickup)=>{
+        const address = pickup.pickupLocation?.address || {};
+        const customer = pickup.requestor || {};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDate(pickup.scheduledDate))}<br><span class="stat-note">${escapeHtml(formatLabel(pickup.scheduledTimeSlot))}</span></td>
+          <td>${escapeHtml(customer.fullName || customer.username || '-')}<br><span class="stat-note">${escapeHtml(customer.phone || customer.email || '')}</span></td>
+          <td>${escapeHtml(formatLabel(pickup.wasteType || pickup.wasteDetails || '-'))}<br><span class="stat-note">${escapeHtml(pickup.wasteDetails || '')}</span></td>
+          <td>${escapeHtml(address.street || '-')}<br><span class="stat-note">${escapeHtml(address.city || '')}</span></td>
+          <td>${statusBadge(pickup.status)}</td>
+          <td><div class="actions">${actionsFor(pickup)}</div></td>
+        `;
+        rows.appendChild(tr);
+      });
+      renderRouteQueue();
+    }
+
+    function assignedRouteStops(){
+      return cachedPickups
+        .filter(p=>p.assignedDriver?._id === currentCollector?._id && ['scheduled','in-progress'].includes(p.status))
+        .sort((a,b)=>{
+          if(routeOptimized){
+            const aw = Number(a.estimatedWeight || 0);
+            const bw = Number(b.estimatedWeight || 0);
+            const byDate = new Date(a.scheduledDate || 0) - new Date(b.scheduledDate || 0);
+            return byDate || (slotOrder[a.scheduledTimeSlot] || 9) - (slotOrder[b.scheduledTimeSlot] || 9) || bw - aw;
+          }
+          return new Date(a.scheduledDate || 0) - new Date(b.scheduledDate || 0);
+        });
+    }
+
+    function optimizeRoutes(){
+      if(!assignedRouteStops().length){
+        showNotice('No assigned route stops to optimize');
+        return;
+      }
+      routeOptimized = true;
+      renderRouteQueue();
+      showNotice('Route queue optimized by schedule, time slot, and load size');
+    }
+
+    function pickupAddress(pickup){
+      const address = pickup.pickupLocation?.address || {};
+      return [address.street, address.city].filter(Boolean).join(', ') || 'Address pending';
+    }
+
+    function pickupLatLng(pickup){
+      const coords = pickup.pickupLocation?.coordinates || [];
+      const lng = Number(coords[0]);
+      const lat = Number(coords[1]);
+      if(Number.isFinite(lat) && Number.isFinite(lng) && !(Math.abs(lat - 27.7172) < 0.0001 && Math.abs(lng - 85.324) < 0.0001)){
+        return [lat, lng];
+      }
+      const street = String(pickup.pickupLocation?.address?.street || '').trim().toLowerCase();
+      return nepalLocationCoordinates[street] || [Number.isFinite(lat) ? lat : 27.7172, Number.isFinite(lng) ? lng : 85.3240];
+    }
+
+    function ensureRouteMap(){
+      const container = document.getElementById('collectorRouteMap');
+      if(!container) return false;
+      if(!window.L){
+        container.innerHTML = '<div class="empty">Nepal street map could not load. Check internet access for OpenStreetMap tiles.</div>';
+        return false;
+      }
+      if(routeMap){
+        setTimeout(()=>routeMap.invalidateSize(), 50);
+        return true;
+      }
+      routeMap = L.map('collectorRouteMap', {
+        scrollWheelZoom: true,
+        zoomControl: true
+      }).setView([27.7172, 85.3240], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(routeMap);
+      setTimeout(()=>routeMap.invalidateSize(), 50);
+      return true;
+    }
+
+    function updateRouteMap(queue){
+      if(!ensureRouteMap()) return;
+      routeMarkers.forEach(marker => marker.remove());
+      routeMarkers = [];
+      if(routeLayer){
+        routeLayer.remove();
+        routeLayer = null;
+      }
+
+      if(!queue.length){
+        routeMap.setView([27.7172, 85.3240], 12);
+        return;
+      }
+
+      const latLngs = queue.map(pickupLatLng);
+      queue.forEach((pickup, index)=>{
+        const marker = L.marker(latLngs[index])
+          .bindPopup(`<strong>Stop ${index + 1}</strong><br>${escapeHtml(pickupAddress(pickup))}<br>${escapeHtml(formatDate(pickup.scheduledDate))} · ${escapeHtml(formatLabel(pickup.scheduledTimeSlot))}`);
+        marker.addTo(routeMap);
+        routeMarkers.push(marker);
+      });
+
+      if(latLngs.length > 1){
+        routeLayer = L.polyline(latLngs, {
+          color: routeOptimized ? '#16803c' : '#1d5f99',
+          weight: 4,
+          opacity: 0.85,
+        }).addTo(routeMap);
+      }
+
+      const bounds = L.latLngBounds(latLngs);
+      routeMap.fitBounds(bounds.pad(0.18), { maxZoom: latLngs.length === 1 ? 14 : 15 });
+      setTimeout(()=>routeMap.invalidateSize(), 100);
+    }
+
+    function renderRouteQueue(){
+      const queue = assignedRouteStops();
+      const stops = queue.length;
+      const distance = stops ? Math.max(2, stops * (routeOptimized ? 4.8 : 6.2)) : 0;
+      const hours = stops ? Math.max(0.5, stops * (routeOptimized ? 0.35 : 0.45)) : 0;
+      const fuelSaved = routeOptimized ? Math.round(stops * 1.2) : 0;
+      document.getElementById('routeTotalPickups').textContent = stops;
+      document.getElementById('routeDistance').textContent = `${distance.toFixed(1)} km`;
+      document.getElementById('routeTime').textContent = `${hours.toFixed(1)} hrs`;
+      document.getElementById('routeFuelSaved').textContent = `${fuelSaved}L`;
+      document.getElementById('routeModeBadge').textContent = routeOptimized ? 'Optimized' : 'Schedule order';
+
+      const queueEl = document.getElementById('routeQueue');
+      queueEl.innerHTML = '';
+      if(!queue.length){
+        queueEl.innerHTML = '<div class="empty">No active route stops yet.</div>';
+        updateRouteMap([]);
+        return;
+      }
+
+      queue.forEach((pickup, index)=>{
+        const address = pickupAddress(pickup);
+        const item = document.createElement('div');
+        item.className = 'route-stop';
+        item.innerHTML = `
+          <span class="stop-number">${index + 1}</span>
+          <div>
+            <strong>${escapeHtml(address)}</strong>
+            <span class="stat-note">${escapeHtml(formatDate(pickup.scheduledDate))} · ${escapeHtml(formatLabel(pickup.scheduledTimeSlot))} · ${escapeHtml(formatLabel(pickup.wasteType || 'Waste'))}</span>
+          </div>
+          ${statusBadge(pickup.status)}
+        `;
+        queueEl.appendChild(item);
+      });
+      updateRouteMap(queue);
+    }
+
+    async function updateComplaintTask(id, status){
+      await GarbigoAuth.authFetch(`/api/v1/complaints/${id}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status, resolutionNotes:`Collector marked ${status}` })
+      });
+      showNotice(`Task marked ${formatLabel(status)}`);
+      loadCollectorComplaints();
+      loadNotifications();
+    }
+
+    async function loadCollectorComplaints(){
+      const target = document.getElementById('collectorComplaints');
+      const response = await GarbigoAuth.authFetch('/api/v1/complaints');
+      const complaints = response.data || [];
+      target.innerHTML = '';
+      if(!complaints.length){
+        target.innerHTML = '<div class="empty">No complaints assigned.</div>';
+        return;
+      }
+      complaints.forEach((complaint)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `
+          <strong>${escapeHtml(complaint.title)}</strong>
+          <span class="stat-note">${escapeHtml(formatLabel(complaint.category))} · ${escapeHtml(complaint.priority)} · SLA ${escapeHtml(formatDate(complaint.slaDueAt))}</span>
+          <span>${statusBadge(complaint.status)}</span>
+          <span class="stat-note">${escapeHtml(complaint.description)}</span>
+          <div class="actions">
+            ${!['started','in-progress','completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn secondary" onclick="updateComplaintTask('${complaint._id}','started')">Start Task</button>` : ''}
+            ${!['in-progress','completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn secondary" onclick="updateComplaintTask('${complaint._id}','in-progress')">Mark In Progress</button>` : ''}
+            ${!['completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn" onclick="updateComplaintTask('${complaint._id}','completed')">Complete</button>` : ''}
+            ${!['completed','resolved','rejected'].includes(complaint.status) ? `<button class="btn danger" onclick="updateComplaintTask('${complaint._id}','rejected')">Reject</button>` : ''}
+          </div>
+        `;
+        target.appendChild(item);
+      });
+    }
+
+    async function loadNotifications(){
+      const response = await GarbigoAuth.authFetch('/api/v1/notifications');
+      const notifications = response.data || [];
+      document.getElementById('notificationDot').hidden = !notifications.some(n=>!n.readAt);
+      const list = document.getElementById('notificationList');
+      list.innerHTML = '';
+      if(!notifications.length){
+        list.innerHTML = '<div class="empty">No notifications yet.</div>';
+        return;
+      }
+      notifications.forEach((notification)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(notification.title)}</strong><span class="stat-note">${escapeHtml(notification.message)}</span><span class="stat-note">${escapeHtml(new Date(notification.createdAt).toLocaleString())}${notification.readAt ? '' : ' · unread'}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function markNotificationsRead(){
+      await GarbigoAuth.authFetch('/api/v1/notifications/read-all', { method:'PATCH' });
+      showNotice('Notifications marked read');
+      loadNotifications();
+    }
+
+    async function loadActivities(){
+      const response = await GarbigoAuth.authFetch('/api/v1/activities');
+      const activities = response.data || [];
+      const list = document.getElementById('activityList');
+      list.innerHTML = '';
+      if(!activities.length){
+        list.innerHTML = '<div class="empty">No activity recorded yet.</div>';
+        return;
+      }
+      activities.forEach((activity)=>{
+        const item = document.createElement('div');
+        item.className = 'activity-card';
+        item.innerHTML = `<strong>${escapeHtml(activity.message)}</strong><span class="stat-note">${escapeHtml(activity.action)} · ${escapeHtml(new Date(activity.createdAt).toLocaleString())}</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    async function loadProfile(){
+      const data = await GarbigoAuth.authFetch('/api/v1/users/me');
+      currentCollector = data.data;
+      document.getElementById('headerAvatar').src = currentCollector.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileAvatar').src = currentCollector.avatar?.url || '/assets/default-profile.svg';
+      document.getElementById('profileFullName').value = currentCollector.fullName || '';
+      document.getElementById('profilePhone').value = currentCollector.phone || '';
+      document.getElementById('profileUsername').value = currentCollector.username || '';
+      document.getElementById('profileEmail').value = currentCollector.email || '';
+      document.getElementById('profileAddress').value = currentCollector.address || '';
+    }
+
+    async function saveProfile(event){
+      event.preventDefault();
+      const submit = event.target.querySelector('button[type="submit"]');
+      const formData = buildProfileFormData();
+      submit.disabled = true;
+      try {
+        const response = await GarbigoAuth.authFetch('/api/v1/users/me', {
+          method:'PUT',
+          body: formData
+        });
+        currentCollector = response.data;
+        localStorage.setItem('user', JSON.stringify(currentCollector));
+        document.getElementById('avatarFile').value = '';
+        showNotice('Profile updated');
+        loadProfile();
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    function buildProfileFormData(){
+      const formData = new FormData();
+      formData.append('fullName', document.getElementById('profileFullName').value.trim());
+      formData.append('phone', document.getElementById('profilePhone').value.trim());
+      formData.append('address', document.getElementById('profileAddress').value.trim());
+      const file = document.getElementById('avatarFile').files[0];
+      if(file) formData.append('avatar', file);
+      return formData;
+    }
+
+    function previewAvatar(event){
+      const file = event.target.files?.[0];
+      if(!file) return;
+      if(!file.type.startsWith('image/')){
+        showNotice('Please select an image file');
+        event.target.value = '';
+        return;
+      }
+      const previewUrl = URL.createObjectURL(file);
+      document.getElementById('profileAvatar').src = previewUrl;
+      document.getElementById('headerAvatar').src = previewUrl;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      currentCollector = await GarbigoAuth.verifySession({ roles:['collector'] });
+      if(!currentCollector) return;
+      document.querySelectorAll('[data-section-link]').forEach((link)=>{
+        link.addEventListener('click', (event)=>{
+          event.preventDefault();
+          showSection(link.dataset.sectionLink);
+        });
+      });
+      await loadProfile();
+      await loadNotifications();
+      showSection(sectionFromHash(), { skipHash:true });
+    });
+    window.addEventListener('hashchange', () => showSection(sectionFromHash(), { skipHash:true }));
+  </script>
+</body>
+</html>
